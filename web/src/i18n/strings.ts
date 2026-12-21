@@ -10,7 +10,7 @@ export const ru = {
   stop: 'Стоп',
   starting: 'Запуск…',
   listening: 'Слушаю',
-  idle: 'Нажмите «Начать» и спойте ноту',
+  idle: 'Тюнер для голоса. Нажмите «Начать» и спойте, чтобы увидеть ноту и отклонение в центах.',
   silence: 'Тишина – спойте ноту',
   micDenied: 'Нет доступа к микрофону. Разрешите доступ в настройках браузера.',
   micDeniedAndroid:
@@ -141,7 +141,7 @@ export const en: Strings = {
   stop: 'Stop',
   starting: 'Starting…',
   listening: 'Listening',
-  idle: 'Press Start and sing a note',
+  idle: 'Voice tuner. Press Start and sing to see your note and pitch deviation in cents.',
   silence: 'Silence – sing a note',
   micDenied: 'Microphone access denied. Allow it in your browser settings.',
   micDeniedAndroid:

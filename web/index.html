@@ -65,16 +65,10 @@
       }
     </script>
 
-    <!-- Static fallback inside #root: shown to crawlers and to browsers without
-         JavaScript, hidden as soon as JavaScript runs (React replaces it). -->
-    <script>
-      document.documentElement.classList.add('js');
-    </script>
+    <!-- Static fallback inside #root: visible until React replaces it, including
+         when JavaScript is unavailable or the app fails to load. -->
     <style>
       /* Same dark "stage" palette as src/styles.css; light when the system asks. */
-      .js .seo-fallback {
-        display: none;
-      }
       body:has(.seo-fallback) {
         margin: 0;
         background: #0b0918;

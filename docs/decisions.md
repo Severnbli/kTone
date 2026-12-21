@@ -160,6 +160,12 @@ A hosted app would depend on a successful first download. A separate native UI a
   - In Cloudflare, make sure Bot Fight Mode / Super Bot Fight Mode and any WAF rules allow verified bots (Googlebot, YandexBot, link preview fetchers such as TelegramBot), and that the "AI crawl" managed `robots.txt` option does not replace ours unless that is intended.
   - Check previews with the Facebook Sharing Debugger, Telegram's @WebpageBot and Google's Rich Results Test after deploy.
 
+### 2026-12-21 – Search indexing follow-up
+
+- The HTTP homepage permanently redirects to HTTPS. The HTTPS URL returns 200, matches the canonical link and sitemap, and allows crawling.
+- Google renders JavaScript before indexing. Keep the static HTML fallback visible until React replaces it, so a failed script still leaves useful content. The rendered idle prompt now explains the voice tuner and its note and cents readout in both supported languages.
+- Search Console reports the HTTPS URL as crawled but currently excluded. These changes improve the available page content, and indexing remains a Google decision.
+
 ## 2026-11-09 – UI redesign: dark stage, one-screen layout, chips and sheets
 
 - **Decision:** the web UI is a dark "stage" by default with a polished light theme. The theme follows `prefers-color-scheme` (dark when there is no preference) unless the user picks one in settings (`theme`: `system` / `dark` / `light`, applied as `<html data-theme>` before paint). All colors, spacing, radii and shadows are CSS custom properties on `:root` in `web/src/styles.css`, redefined once for light.

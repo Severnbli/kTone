@@ -56,8 +56,17 @@ test('the static fallback is in the HTML and replaced by the app', async ({ page
 
   await page.goto('/');
   await expect(page.getByTestId('start-stop')).toBeVisible();
+  await expect(page.getByText('Тюнер для голоса', { exact: false })).toBeVisible();
+  await expect(page.locator('.note-hint')).toContainText('отклонение в центах');
   await expect(page.locator('.seo-fallback')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('kTone');
+});
+
+test('the fallback stays visible if the application script fails to load', async ({ page }) => {
+  await page.route('**/assets/*.js', (route) => route.abort());
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('kTone – тюнер для голоса');
+  await expect(page.locator('.seo-fallback li').first()).toBeVisible();
 });
 
 test.describe('without JavaScript', () => {

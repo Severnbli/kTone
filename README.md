@@ -8,6 +8,8 @@
 
 kTone listens to your voice and shows in real time which note you are singing, how many cents you are off, and whether you hit the target. Unlike a plain tuner it understands music notation: notes are spelled according to the selected key (F♯ in D major, G♭ in D♭ major), shown as scale degrees, and drawn on a staff in the selected clef.
 
+![kTone on desktop and mobile](assets/brand/promo.png)
+
 ## Features
 
 - Real-time note, frequency and cents deviation with green / yellow / red hit zones

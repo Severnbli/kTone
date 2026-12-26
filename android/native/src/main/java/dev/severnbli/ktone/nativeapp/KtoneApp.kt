@@ -166,6 +166,7 @@ private fun AudioError(failure: AudioFailure, openAppSettings: () -> Unit) {
                 AudioFailure.PERMISSION -> R.string.mic_denied
                 AudioFailure.INPUT -> R.string.input_failed
                 AudioFailure.OUTPUT -> R.string.output_failed
+                AudioFailure.SONG -> R.string.song_failed
             }
             Text(stringResource(message), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (failure == AudioFailure.PERMISSION) {

@@ -10,12 +10,25 @@ data class PitchPoint(val seconds: Float, val midi: Float?)
 data class PitchReading(val hz: Float, val midi: Float, val stableMidi: Int, val cents: Float, val centerReady: Boolean)
 data class PhraseNote(val midi: Int, val startSeconds: Float, val durationSeconds: Float)
 data class PracticeTake(val number: Int, val points: List<PitchPoint>)
+internal data class SegmentBounds(val startMs: Long, val endMs: Long)
 
 object PhraseExercise {
-    const val durationSeconds = 3.2f
+    const val DURATION_MS = 3200L
+    const val MIN_SEGMENT_MS = 500L
+    const val MAX_SEGMENT_MS = 30000L
+    const val DEFAULT_SEGMENT_MS = 5000L
+    const val durationSeconds = DURATION_MS / 1000f
     const val leadInSeconds = 1f
     val notes = listOf(62, 65, 64, 62).mapIndexed { index, midi ->
         PhraseNote(midi, index * 0.8f, 0.8f)
+    }
+
+    internal fun segment(durationMs: Long, startMs: Long, endMs: Long): SegmentBounds {
+        require(durationMs > 0)
+        val shortest = minOf(durationMs, MIN_SEGMENT_MS)
+        val start = startMs.coerceIn(0, durationMs - shortest)
+        val duration = (endMs.coerceIn(start, durationMs) - start).coerceIn(shortest, MAX_SEGMENT_MS)
+        return SegmentBounds(start, start + duration)
     }
 
     internal fun reference(sampleRate: Int): ShortArray {
@@ -36,8 +49,8 @@ object PhraseExercise {
 }
 
 /** A sample-counted take. Lead-in and any samples beyond its end stay out of replay. */
-internal class TakeBuffer(val sampleRate: Int) {
-    val samples = ShortArray((PhraseExercise.durationSeconds * sampleRate).roundToInt())
+internal class TakeBuffer(val sampleRate: Int, durationMs: Long = PhraseExercise.DURATION_MS) {
+    val samples = ShortArray(((durationMs * sampleRate + 500) / 1000).toInt())
     private var skip = (PhraseExercise.leadInSeconds * sampleRate).roundToInt()
     private var written = 0
     val preparing get() = skip > 0

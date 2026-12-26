@@ -1,5 +1,7 @@
 package dev.severnbli.ktone.nativeapp
 
+import android.content.Context
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.getValue
@@ -12,8 +14,8 @@ import java.util.concurrent.Executors
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-enum class AudioPhase { IDLE, TUNER, REFERENCE, LEAD_IN, RECORDING, ANALYZING, REPLAY }
-enum class AudioFailure { PERMISSION, INPUT, OUTPUT }
+enum class AudioPhase { IDLE, TUNER, LOADING, REFERENCE, LEAD_IN, RECORDING, ANALYZING, REPLAY }
+enum class AudioFailure { PERMISSION, INPUT, OUTPUT, SONG }
 
 data class AudioUiState(
     val phase: AudioPhase = AudioPhase.IDLE,
@@ -23,13 +25,21 @@ data class AudioUiState(
     val progressSeconds: Float = 0f,
     val playingTake: Int? = null,
     val error: AudioFailure? = null,
-)
+    val song: SongInfo? = null,
+    val startMs: Long = 0,
+    val endMs: Long = PhraseExercise.DURATION_MS,
+    val referencePoints: List<PitchPoint> = emptyList(),
+    val isLooping: Boolean = false,
+) {
+    val durationSeconds: Float get() = (endMs - startMs) / 1000f
+}
 
 /** All public actions and observable state belong to the main thread. */
 class AudioController : ViewModel() {
     private val main = Handler(Looper.getMainLooper())
     private val jobs = AudioJobs({ action -> main.post { action() } })
     private val recordings = mutableMapOf<Int, TakeBuffer>()
+    private var songClip: SongClip? = null
     var state by mutableStateOf(AudioUiState())
         private set
 
@@ -63,15 +73,64 @@ class AudioController : ViewModel() {
         }
     }
 
-    fun playReference() = begin(AudioPhase.REFERENCE, AudioFailure.OUTPUT) { job ->
-        val rate = 48000
-        playback(job, PhraseExercise.reference(rate), rate)
+    fun importSong(context: Context, uri: Uri) {
+        if (state.song?.uri == uri) {
+            stop()
+            return
+        }
+        val app = context.applicationContext
+        begin(AudioPhase.LOADING, AudioFailure.SONG) { job ->
+            val song = SongDecoder.inspect(app, uri)
+            val bounds = PhraseExercise.segment(song.durationMs, 0, PhraseExercise.DEFAULT_SEGMENT_MS)
+            loadSegment(job, app, song, bounds)
+        }
     }
 
-    fun recordTake() = begin(AudioPhase.LEAD_IN, AudioFailure.INPUT) { job ->
+    fun selectSegment(context: Context, startMs: Long, endMs: Long) {
+        val song = state.song ?: return
+        val bounds = PhraseExercise.segment(song.durationMs, startMs, endMs)
+        if (bounds.startMs == state.startMs && bounds.endMs == state.endMs) {
+            stop()
+            return
+        }
+        val app = context.applicationContext
+        begin(AudioPhase.LOADING, AudioFailure.SONG) { job -> loadSegment(job, app, song, bounds) }
+    }
+
+    private fun loadSegment(job: AudioJobs.Job, context: Context, song: SongInfo, bounds: SegmentBounds) {
+        if (!job.active()) return
+        val clip = SongDecoder.decode(context, song, bounds.startMs, bounds.endMs, job::active)
+        val points = analyze(job, clip.samples, clip.sampleRate)
+        // Swap audio and curves together. A cancelled or unreadable file preserves the last exercise.
+        job.publish {
+            songClip = clip
+            recordings.clear()
+            state = state.copy(song = song, startMs = bounds.startMs, endMs = bounds.endMs,
+                referencePoints = points, takes = emptyList())
+        }
+    }
+
+    fun useBuiltIn() {
+        if (state.song == null) stop() else clearPractice()
+    }
+
+    fun playReference(loop: Boolean = false) {
+        val clip = songClip
+        begin(AudioPhase.REFERENCE, AudioFailure.OUTPUT, loop = loop) { job ->
+            val rate = clip?.sampleRate ?: 48000
+            playback(job, clip?.samples ?: PhraseExercise.reference(rate), rate, loop)
+        }
+    }
+
+    fun recordTake() {
+        val durationMs = state.endMs - state.startMs
+        begin(AudioPhase.LEAD_IN, AudioFailure.INPUT) { job -> recordTake(job, durationMs) }
+    }
+
+    private fun recordTake(job: AudioJobs.Job, durationMs: Long) {
         lateinit var buffer: TakeBuffer
         var nextUpdate = 0f
-        AndroidAudio.record(job::active, { rate -> buffer = TakeBuffer(rate) }, { pcm, count ->
+        AndroidAudio.record(job::active, { rate -> buffer = TakeBuffer(rate, durationMs) }, { pcm, count ->
             val wasPreparing = buffer.preparing
             buffer.append(pcm, count)
             val seconds = buffer.seconds
@@ -82,21 +141,27 @@ class AudioController : ViewModel() {
             }
             !buffer.complete
         })
-        if (!job.active()) return@begin
+        if (!job.active()) return
         job.publish { state = state.copy(phase = AudioPhase.ANALYZING) }
-        val points = ArrayList<PitchPoint>(buffer.samples.size / PitchWindows.HOP)
-        RustPitch(buffer.sampleRate).use { pitch ->
-            val windows = PitchWindows(buffer.sampleRate, pitch::process) { time, values ->
+        val points = analyze(job, buffer.samples, buffer.sampleRate)
+        job.publish { saveTake(buffer, points) }
+    }
+
+    private fun analyze(job: AudioJobs.Job, samples: ShortArray, sampleRate: Int): List<PitchPoint> {
+        val points = ArrayList<PitchPoint>(samples.size / PitchWindows.HOP)
+        if (!job.active()) return points
+        RustPitch(sampleRate).use { pitch ->
+            val windows = PitchWindows(sampleRate, pitch::process) { time, values ->
                 points.add(PitchPoint(time, values?.get(1)))
             }
             var offset = 0
-            while (offset < buffer.samples.size && job.active()) {
-                val count = min(PitchWindows.HOP, buffer.samples.size - offset)
-                windows.push(buffer.samples, count, offset)
+            while (offset < samples.size && job.active()) {
+                val count = min(PitchWindows.HOP, samples.size - offset)
+                windows.push(samples, count, offset)
                 offset += count
             }
         }
-        job.publish { saveTake(buffer, points) }
+        return points
     }
 
     internal fun saveTake(buffer: TakeBuffer, points: List<PitchPoint>) {
@@ -114,8 +179,8 @@ class AudioController : ViewModel() {
         }
     }
 
-    private fun playback(job: AudioJobs.Job, samples: ShortArray, rate: Int) {
-        AndroidAudio.play(samples, rate, job::active) { seconds ->
+    private fun playback(job: AudioJobs.Job, samples: ShortArray, rate: Int, loop: Boolean = false) {
+        AndroidAudio.play(samples, rate, loop, job::active) { seconds ->
             job.publish { state = state.copy(progressSeconds = seconds) }
         }
     }
@@ -124,30 +189,35 @@ class AudioController : ViewModel() {
         phase: AudioPhase,
         failure: AudioFailure,
         take: Int? = null,
+        loop: Boolean = false,
         work: (AudioJobs.Job) -> Unit,
     ) {
         if (jobs.closed) return
-        state = AudioUiState(phase = phase, takes = state.takes, playingTake = take)
+        state = idleState().copy(phase = phase, playingTake = take, isLooping = loop)
         jobs.run { job ->
             val error = try {
                 work(job)
                 null
             } catch (_: SecurityException) {
-                AudioFailure.PERMISSION
+                if (failure == AudioFailure.INPUT) AudioFailure.PERMISSION else failure
             } catch (_: Exception) {
                 failure
             }
-            job.publish { state = AudioUiState(takes = state.takes, error = error) }
+            job.publish { state = idleState().copy(error = error) }
         }
     }
 
+    private fun idleState() = state.copy(phase = AudioPhase.IDLE, playingTake = null, progressSeconds = 0f,
+        reading = null, trace = emptyList(), error = null, isLooping = false)
+
     fun stop() {
         jobs.cancel()
-        state = AudioUiState(takes = state.takes)
+        state = idleState()
     }
 
     fun clearPractice() {
-        stop()
+        jobs.cancel()
+        songClip = null
         recordings.clear()
         state = AudioUiState()
     }

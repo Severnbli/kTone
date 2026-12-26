@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
 import kotlin.math.floor
 
-internal data class ChartTrace(val points: List<PitchPoint>, val color: Color, val dashed: Boolean = false)
+internal data class ChartTrace(val points: List<PitchPoint>, val color: Color, val dashed: Boolean = false, val isReference: Boolean = false)
 
 private val pitchNames = listOf("C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B")
 
@@ -75,7 +75,8 @@ internal fun PitchChart(
             val label = measurer.measure(scientificName(midi), labels)
             drawText(label, topLeft = Offset(left - 5.dp.toPx() - label.size.width, row - label.size.height / 2f))
         }
-        val timeTicks = if (relativeTime) listOf(-6, -4, -2, 0) else (0..floor(end).toInt()).toList()
+        val timeStep = ceil((end - start) / 5f).toInt().coerceAtLeast(1)
+        val timeTicks = if (relativeTime) listOf(-6, -4, -2, 0) else (0..floor(end).toInt() step timeStep).toList()
         for (tick in timeTicks) {
             val seconds = if (relativeTime) end + tick else tick.toFloat()
             val column = x(seconds)
@@ -109,7 +110,7 @@ internal fun PitchChart(
                 }
                 val dash = if (trace.dashed) PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx())) else null
                 drawPath(path, trace.color, style = Stroke(
-                    width = if (trace.dashed) 4.dp.toPx() else 2.dp.toPx(),
+                    width = if (trace.dashed || trace.isReference) 4.dp.toPx() else 2.dp.toPx(),
                     cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dash,
                 ))
             }

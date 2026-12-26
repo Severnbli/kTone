@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun PracticeScreen(state: AudioUiState, controller: AudioController) {
     val colors = MaterialTheme.colorScheme
-    Text(stringResource(R.string.phrase_instruction), color = colors.onSurfaceVariant)
+    SongSource(state, controller)
+    if (state.song == null) Text(stringResource(R.string.phrase_instruction), color = colors.onSurfaceVariant)
     PracticeChart(state)
     val active = state.phase
     val idle = active == AudioPhase.IDLE
@@ -63,36 +64,65 @@ internal fun PracticeActions(state: AudioUiState, controller: AudioController, r
     val capturing = active == AudioPhase.LEAD_IN || active == AudioPhase.RECORDING
     val referencePlaying = active == AudioPhase.REFERENCE
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val narrow = maxWidth < 290.dp || LocalDensity.current.fontScale > 1.4f
-        val listenButton: @Composable (Modifier) -> Unit = { modifier ->
+        val imported = state.song != null
+        val narrow = maxWidth < 310.dp || LocalDensity.current.fontScale > 1.3f
+        val listen: @Composable (Modifier) -> Unit = { modifier ->
             OutlinedButton(
                 onClick = { if (referencePlaying) controller.stop() else controller.playReference() },
-                enabled = idle || referencePlaying, modifier = modifier.heightIn(min = 48.dp).testTag("practice_reference"),
+                enabled = idle || referencePlaying,
+                modifier = modifier.heightIn(min = 48.dp).testTag("practice_reference"),
+                contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
-                Text(stringResource(if (referencePlaying) R.string.stop_reference else R.string.play_reference))
+                Text(stringResource(when {
+                    referencePlaying -> R.string.stop_playback
+                    imported -> R.string.listen_fragment
+                    else -> R.string.play_reference
+                }))
             }
         }
-        val recordButton: @Composable (Modifier) -> Unit = { modifier ->
+        val loop: @Composable (Modifier) -> Unit = { modifier ->
+            OutlinedButton(
+                onClick = {
+                    if (state.isLooping) controller.stop() else controller.playReference(loop = true)
+                },
+                enabled = idle || referencePlaying,
+                modifier = modifier.heightIn(min = 48.dp).testTag("practice_loop"),
+                contentPadding = PaddingValues(horizontal = 8.dp),
+            ) {
+                Text(stringResource(if (state.isLooping) R.string.stop_loop else R.string.loop_fragment))
+            }
+        }
+        val capture: @Composable (Modifier) -> Unit = { modifier ->
             Button(
-                onClick = { if (capturing) controller.stop() else record() }, enabled = idle || capturing,
+                onClick = {
+                    if (capturing) controller.stop() else {
+                        if (referencePlaying) controller.stop()
+                        record()
+                    }
+                }, enabled = idle || capturing || referencePlaying,
                 modifier = modifier.heightIn(min = 48.dp).testTag("practice_record"),
+                contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
                 Text(stringResource(when {
                     capturing -> R.string.cancel_take
-                    state.takes.isEmpty() -> R.string.record_take
+                    state.takes.isEmpty() || imported -> R.string.record_take
                     else -> R.string.record_again
                 }))
             }
         }
         if (narrow) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                listenButton(Modifier.fillMaxWidth())
-                recordButton(Modifier.fillMaxWidth())
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listen(Modifier.weight(1f))
+                    if (imported) loop(Modifier.weight(1f))
+                }
+                capture(Modifier.fillMaxWidth())
             }
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listenButton(Modifier.weight(1f))
-                recordButton(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listen(Modifier.weight(1f))
+                if (imported) loop(Modifier.weight(1f))
+                capture(Modifier.weight(1f))
             }
         }
     }
@@ -100,7 +130,8 @@ internal fun PracticeActions(state: AudioUiState, controller: AudioController, r
         AudioPhase.LEAD_IN -> stringResource(R.string.prepare_voice)
         AudioPhase.RECORDING -> stringResource(R.string.sing_now)
         AudioPhase.ANALYZING -> stringResource(R.string.plotting_take)
-        AudioPhase.REFERENCE -> stringResource(R.string.reference_playing)
+        AudioPhase.LOADING -> stringResource(R.string.loading_fragment)
+        AudioPhase.REFERENCE -> stringResource(if (state.isLooping) R.string.loop_playing else R.string.reference_playing)
         AudioPhase.REPLAY -> stringResource(R.string.take_playing, state.playingTake ?: 0)
         else -> ""
     }
@@ -114,13 +145,16 @@ internal fun PracticeActions(state: AudioUiState, controller: AudioController, r
 private fun PracticeChart(state: AudioUiState) {
     val colors = MaterialTheme.colorScheme
     val notes = stringArrayResource(R.array.pitch_names)
-    val referenceLabel = stringResource(R.string.reference_legend) + " · " +
-        PhraseExercise.notes.joinToString(" · ") { notes[Math.floorMod(it.midi, 12)] }
+    val imported = state.song != null
+    val referenceLabel = if (imported) stringResource(R.string.song_pitch) else
+        stringResource(R.string.reference_legend) + " · " +
+            PhraseExercise.notes.joinToString(" · ") { notes[Math.floorMod(it.midi, 12)] }
     val title = stringResource(R.string.phrase_chart)
     val traces = state.takes.map { take ->
         val old = take.number != state.takes.last().number
         ChartTrace(take.points, if (old) colors.tertiary else colors.secondary, dashed = old)
     }
+    val referenceTrace = if (imported) listOf(ChartTrace(state.referencePoints, colors.primary, isReference = true)) else emptyList()
     val cursor = when (state.phase) {
         AudioPhase.REFERENCE, AudioPhase.REPLAY, AudioPhase.RECORDING -> state.progressSeconds
         else -> null
@@ -128,14 +162,18 @@ private fun PracticeChart(state: AudioUiState) {
     Panel {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.phrase_time, PhraseExercise.durationSeconds), color = colors.onSurfaceVariant)
+            Text(stringResource(R.string.phrase_time, state.durationSeconds), color = colors.onSurfaceVariant)
         }
         PitchChart(
-            traces = traces, start = 0f, end = PhraseExercise.durationSeconds,
-            reference = PhraseExercise.notes, cursor = cursor, description = "$title. $referenceLabel",
+            traces = referenceTrace + traces, start = 0f, end = state.durationSeconds,
+            reference = if (imported) emptyList() else PhraseExercise.notes, cursor = cursor, description = "$title. $referenceLabel",
             modifier = Modifier.fillMaxWidth().height(160.dp).testTag("practice_chart"),
         )
         ChartKey(referenceLabel, colors.primary, thick = true)
+        if (imported) {
+            val message = if (state.referencePoints.none { it.midi != null }) R.string.no_reference_pitch else R.string.song_mix_hint
+            Text(stringResource(message), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
         if (state.takes.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 for ((index, take) in state.takes.withIndex()) {

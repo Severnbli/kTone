@@ -369,3 +369,9 @@ A hosted app would depend on a successful first download. A separate native UI a
 The native Android app uses Jetpack Compose for both screens and calls the existing Rust pitch tracker through JNI. The web app continues to use the WASM binding. Sharing the tracker keeps smoothing, note switching and vibrato handling consistent across platforms. A separate application ID lets singers test the native audio path alongside the bundled web app.
 
 AudioRecord captures mono PCM. AudioTrack plays the reference and the two most recent takes. The recorded sample count sets the time axis for both playback and pitch analysis, so UI scheduling cannot shift a take relative to the reference. The app holds samples in memory for the current exercise and releases the microphone when the activity leaves the foreground. Storing files would support longer-term history, but this exercise only requires comparison within a session.
+
+## 2026-12-26 – Compare takes against a local song fragment
+
+The native practice screen opens a local audio document through the Android picker. MediaExtractor seeks into the track and the platform decoder produces mono PCM for the selected passage. The 30-second limit bounds recording, playback and analysis memory independently of the song length. The original file remains untouched.
+
+One cached fragment supplies the audio loop and the Rust pitch tracker's input. The graph and both takes use elapsed time from the start of that fragment. A successful change of song or boundaries replaces the reference and clears incompatible takes together. Cancelling an edit or failing to decode a file keeps the previous comparison. The existing single-pitch detector also works offline on recordings of a solo voice or instrument. Isolating a vocal from a backing track would require a separate source-separation step.

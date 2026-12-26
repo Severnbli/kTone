@@ -76,7 +76,7 @@ internal object AndroidAudio {
         }
     }
 
-    fun play(samples: ShortArray, rate: Int, active: () -> Boolean, progress: (Float) -> Unit) {
+    fun play(samples: ShortArray, rate: Int, loop: Boolean, active: () -> Boolean, progress: (Float) -> Unit) {
         if (!active()) return
         val track = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -87,18 +87,21 @@ internal object AndroidAudio {
             .build()
         try {
             check(track.write(samples, 0, samples.size) == samples.size)
+            if (loop) check(track.setLoopPoints(0, samples.size, -1) == AudioTrack.SUCCESS)
             if (!active()) return
             track.play()
-            var previous = 0
+            var previous = 0L
             var lastAdvance = SystemClock.elapsedRealtime()
             while (active()) {
-                val frames = track.playbackHeadPosition.coerceIn(0, samples.size)
+                // Static tracks count the total frames played across native loop boundaries.
+                val frames = Integer.toUnsignedLong(track.playbackHeadPosition)
                 if (frames != previous) {
-                    progress(frames.toFloat() / rate)
+                    val position = if (loop) frames % samples.size else minOf(frames, samples.size.toLong())
+                    progress(position.toFloat() / rate)
                     previous = frames
                     lastAdvance = SystemClock.elapsedRealtime()
                 }
-                if (frames == samples.size || track.playState == AudioTrack.PLAYSTATE_STOPPED) return
+                if ((!loop && frames >= samples.size) || track.playState == AudioTrack.PLAYSTATE_STOPPED) return
                 check(SystemClock.elapsedRealtime() - lastAdvance < STALL_MS) { "Playback stalled" }
                 Thread.sleep(24)
             }

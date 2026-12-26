@@ -1,0 +1,56 @@
+<resources>
+    <string name="voice_tuner">Voice tuner</string>
+    <string name="repeat_phrase">Repeat the phrase</string>
+    <string name="back_to_tuner">Back to tuner</string>
+    <string name="pitch_title">Your note</string>
+    <string name="tuning_reference">A4 · 440 Hz</string>
+    <string name="ready_to_tune">Start the microphone and sing a note.</string>
+    <string name="waiting_pitch">Listening for a note…</string>
+    <string name="tuner_start">Start microphone</string>
+    <string name="tuner_stop">Stop microphone</string>
+    <string name="pitch_hz">%1$.1f Hz</string>
+    <plurals name="pitch_cents">
+        <item quantity="one">%1$+d cent</item>
+        <item quantity="other">%1$+d cents</item>
+    </plurals>
+    <string name="pitch_center">In tune</string>
+    <string name="pitch_flat">Flat</string>
+    <string name="pitch_sharp">Sharp</string>
+    <string name="live_pitch">Pitch history</string>
+    <string name="live_pitch_duration">Last 6 seconds</string>
+    <string name="phrase_instruction">Listen to the reference, then record yourself singing the same phrase.</string>
+    <string name="phrase_chart">Pitch over time</string>
+    <string name="phrase_time">%1$.1f s</string>
+    <string name="time_unit">s</string>
+    <string name="reference_legend">Reference</string>
+    <string name="play_reference">Play reference</string>
+    <string name="stop_reference">Stop reference</string>
+    <string name="record_take">Record</string>
+    <string name="record_again">Record again</string>
+    <string name="cancel_take">Cancel recording</string>
+    <string name="prepare_voice">Get ready…</string>
+    <string name="sing_now">Sing now! Recording.</string>
+    <string name="plotting_take">Plotting your pitch…</string>
+    <string name="reference_playing">Listen to the reference.</string>
+    <string name="take_playing">Playing take %1$d</string>
+    <string name="recorded_takes">Your recordings</string>
+    <string name="take_number">Take %1$d</string>
+    <string name="no_pitch">No pitch detected</string>
+    <string name="replay_take">Play take %1$d</string>
+    <string name="stop_replay">Stop take %1$d</string>
+    <string name="practice_privacy">Your last two takes stay on this device until you leave the exercise.</string>
+    <string name="mic_denied">Microphone access is off. Allow it in the app settings to record your voice.</string>
+    <string name="app_settings">App settings</string>
+    <string name="input_failed">Recording was interrupted. Check the microphone and try again.</string>
+    <string name="output_failed">Audio could not play. Check the audio output and try again.</string>
+    <string name="generic_octave">Octave %1$d</string>
+    <string-array name="octave_names">
+        <item>Octave 0</item><item>Octave 1</item><item>Octave 2</item><item>Octave 3</item>
+        <item>Octave 4</item><item>Octave 5</item><item>Octave 6</item><item>Octave 7</item><item>Octave 8</item>
+    </string-array>
+    <string-array name="pitch_names">
+        <item>Do</item><item>Do♯</item><item>Re</item><item>Mi♭</item>
+        <item>Mi</item><item>Fa</item><item>Fa♯</item><item>Sol</item>
+        <item>Sol♯</item><item>La</item><item>Si♭</item><item>Si</item>
+    </string-array>
+</resources>

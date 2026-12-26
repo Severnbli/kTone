@@ -28,6 +28,21 @@ kTone listens to your voice and shows in real time which note you are singing, h
 
 ## Android
 
+### Native tuner and phrase practice
+
+kTone Native runs on Android 8.0 or later. Tap **Start microphone** to see the detected note, frequency, cents and recent pitch curve. In **Repeat the phrase**, play the reference, tap **Record**, and sing after the one-second lead-in. The chart overlays your last two takes on the four reference notes. Each take has a playback button. Leaving the exercise clears the recordings.
+
+The Compose app uses the device microphone and speaker offline. It has its own application ID, so you can install it alongside the WebView app. To build on Linux or macOS, install JDK 17 or 21, Android SDK platform 35, build-tools 34.0.0, NDK r28c (28.2.13676358) and rustup. Set `ANDROID_HOME` to the SDK root. Gradle builds the JNI libraries for both ARM and x86, in 32-bit and 64-bit versions.
+
+```sh
+./android/gradlew -p android :native:assembleDebug :native:testDebugUnitTest
+adb install -r android/native/build/outputs/apk/debug/native-debug.apk
+# With a connected device or emulator
+./android/gradlew -p android :native:connectedDebugAndroidTest
+```
+
+### Bundled web app
+
 The APK includes the tuner UI, audio worklet and Rust/WebAssembly detector. It works offline from the first launch on Android 8.0 or newer with an up-to-date Android System WebView. Tap Start and allow microphone access to tune. Leaving the app stops the microphone and drone.
 
 To build an installable debug APK, install Docker with Compose, JDK 17 or 21 and the Android SDK (platform 35 and build-tools 34.0.0). Point `ANDROID_HOME` at the SDK and run from the repository root:
@@ -98,7 +113,7 @@ The microphone works only on `localhost` or over HTTPS.
 core/     Rust: pitch detection (MPM) and music theory
 wasm/     WebAssembly bindings for the core
 web/      React + TypeScript PWA
-android/  Android app packaging the same UI and WASM detector
+android/  Compose app and Rust JNI bindings, plus the bundled web app
 scripts/  build helpers (WASM build, icons, Open Graph and social preview images)
 assets/   brand sources
 docs/     decision log

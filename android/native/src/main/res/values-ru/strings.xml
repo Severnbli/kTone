@@ -1,0 +1,58 @@
+<resources>
+    <string name="voice_tuner">Тюнер для голоса</string>
+    <string name="repeat_phrase">Повтори фразу</string>
+    <string name="back_to_tuner">К тюнеру</string>
+    <string name="pitch_title">Ваша нота</string>
+    <string name="tuning_reference">Ля¹ · 440 Гц</string>
+    <string name="ready_to_tune">Включите микрофон и спойте ноту.</string>
+    <string name="waiting_pitch">Слушаю… Спойте ноту.</string>
+    <string name="tuner_start">Включить микрофон</string>
+    <string name="tuner_stop">Остановить микрофон</string>
+    <string name="pitch_hz">%1$.1f Гц</string>
+    <plurals name="pitch_cents">
+        <item quantity="one">%1$+d цент</item>
+        <item quantity="few">%1$+d цента</item>
+        <item quantity="many">%1$+d центов</item>
+        <item quantity="other">%1$+d цента</item>
+    </plurals>
+    <string name="pitch_center">Точно</string>
+    <string name="pitch_flat">Ниже</string>
+    <string name="pitch_sharp">Выше</string>
+    <string name="live_pitch">Кривая высоты</string>
+    <string name="live_pitch_duration">За 6 секунд</string>
+    <string name="phrase_instruction">Послушайте образец, затем запишите ту же фразу своим голосом.</string>
+    <string name="phrase_chart">Высота и время</string>
+    <string name="phrase_time">%1$.1f с</string>
+    <string name="time_unit">с</string>
+    <string name="reference_legend">Образец</string>
+    <string name="play_reference">Послушать образец</string>
+    <string name="stop_reference">Остановить образец</string>
+    <string name="record_take">Записать</string>
+    <string name="record_again">Записать ещё раз</string>
+    <string name="cancel_take">Отменить запись</string>
+    <string name="prepare_voice">Приготовьтесь…</string>
+    <string name="sing_now">Пойте! Идёт запись.</string>
+    <string name="plotting_take">Строим график…</string>
+    <string name="reference_playing">Слушайте образец.</string>
+    <string name="take_playing">Звучит попытка %1$d</string>
+    <string name="recorded_takes">Ваши записи</string>
+    <string name="take_number">Попытка %1$d</string>
+    <string name="no_pitch">Высота не определилась</string>
+    <string name="replay_take">Прослушать попытку %1$d</string>
+    <string name="stop_replay">Остановить попытку %1$d</string>
+    <string name="practice_privacy">Две последние записи остаются на устройстве до выхода из упражнения.</string>
+    <string name="mic_denied">Микрофон отключён. Разрешите приложению доступ к нему в настройках.</string>
+    <string name="app_settings">Настройки приложения</string>
+    <string name="input_failed">Запись прервалась. Проверьте микрофон и попробуйте ещё раз.</string>
+    <string name="output_failed">Не удалось воспроизвести звук. Проверьте устройство вывода и попробуйте ещё раз.</string>
+    <string name="generic_octave">Октава %1$d</string>
+    <string-array name="octave_names">
+        <item>Субконтроктава</item><item>Контроктава</item><item>Большая октава</item><item>Малая октава</item>
+        <item>Первая октава</item><item>Вторая октава</item><item>Третья октава</item><item>Четвёртая октава</item><item>Пятая октава</item>
+    </string-array>
+    <string-array name="pitch_names">
+        <item>До</item><item>До♯</item><item>Ре</item><item>Ми♭</item>
+        <item>Ми</item><item>Фа</item><item>Фа♯</item><item>Соль</item>
+        <item>Соль♯</item><item>Ля</item><item>Си♭</item><item>Си</item>
+    </string-array>
+</resources>

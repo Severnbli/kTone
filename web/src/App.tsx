@@ -34,6 +34,7 @@ import { compactNote, keyLabel } from './music/naming';
 import { fitTarget, targetNote } from './music/target';
 import { keySignature, spelledToMidi } from './music/theory';
 import { isAndroidApp } from './platform';
+import { PhrasePractice } from './practice/PhrasePractice';
 import { loadSettings, saveSettings, type Settings, type Theme } from './settings';
 
 type Status =
@@ -82,6 +83,23 @@ const defaultVisibility = documentVisibility();
 
 export default function App(props: AppProps) {
   const [settings, setSettings] = useState<Settings>(() => props.initialSettings ?? loadSettings());
+  const [practice, setPractice] = useState(() => window.location.hash === '#phrase');
+  const enteredFromTuner = useRef(false);
+  const practiceLink = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const navigate = () => setPractice(window.location.hash === '#phrase');
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, []);
+  useEffect(() => {
+    if (!practice && enteredFromTuner.current) {
+      practiceLink.current?.focus();
+    }
+  }, [practice]);
+  function exitPractice() {
+    if (enteredFromTuner.current) window.history.back();
+    else window.location.replace('#tuner');
+  }
   useEffect(() => {
     saveSettings(settings);
     document.documentElement.lang = settings.lang;
@@ -90,7 +108,19 @@ export default function App(props: AppProps) {
   useLayoutEffect(() => applyTheme(settings.theme), [settings.theme]);
   return (
     <I18nProvider lang={settings.lang}>
-      <Main {...props} settings={settings} setSettings={setSettings} />
+      {practice ? (
+        <PhrasePractice settings={settings} onExit={exitPractice} />
+      ) : (
+        <Main
+          {...props}
+          settings={settings}
+          setSettings={setSettings}
+          practiceLink={practiceLink}
+          onEnterPractice={() => {
+            enteredFromTuner.current = true;
+          }}
+        />
+      )}
     </I18nProvider>
   );
 }
@@ -113,7 +143,14 @@ function Main({
   debug = debugRequested(window.location.search),
   settings,
   setSettings,
-}: AppProps & { settings: Settings; setSettings: (s: Settings) => void }) {
+  practiceLink,
+  onEnterPractice,
+}: AppProps & {
+  settings: Settings;
+  setSettings: (s: Settings) => void;
+  practiceLink: React.RefObject<HTMLAnchorElement>;
+  onEnterPractice: () => void;
+}) {
   const { t, lang } = useI18n();
   const store = useMemo(() => new PitchStore(), []);
   const levels = useMemo(() => new LevelStore(), []);
@@ -312,6 +349,17 @@ function Main({
             {t.appTitle}
           </span>
         </h1>
+        <a
+          className="chip practice-link"
+          href="#phrase"
+          ref={practiceLink}
+          onClick={onEnterPractice}
+          aria-label={t.repeatPhrase}
+          data-testid="open-practice"
+        >
+          <span className="practice-link-full">{t.repeatPhrase}</span>
+          <span className="practice-link-short">{t.phrase}</span>
+        </a>
         <div className="chips">
           <button
             type="button"

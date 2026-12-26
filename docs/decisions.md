@@ -127,6 +127,12 @@ docker compose run --rm e2e
 ./android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest
 ```
 
+## 2026-12-26 – Repeat phrase practice
+
+The first exercise is a four-note vocal drill. The reference playback and graph use the same pitches and timings. Each take uses the tuner's microphone and pitch detector. Recorded samples supply the playback audio and the time axis for the pitch trace, so pauses remain visible and a late entrance stays late on the graph.
+
+Keep the latest two takes in memory for comparison. Leaving practice clears the session. The APK includes the exercise and the installed PWA caches it together with the tuner. Future song import, looping, transposition and saved progress can build on these timings.
+
 ## 2026-11-25 – Offline Android app
 
 The Android APK packages the production web build and uses the system WebView to run the existing AudioWorklet and Rust/WASM detector. A private HTTPS origin serves the bundled files and allows microphone capture in a secure context. The APK owns updates, so the web service worker is skipped on that origin.

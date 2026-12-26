@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { onMicPermission } from './devices';
-import { MicError, micConstraints, micState, openMicStream, watchMicState } from './mic';
+import { MicError, micConstraints, micState, openMicStream, startMic, watchMicState } from './mic';
 
 function fakeTrack() {
   const t = new EventTarget() as EventTarget & { readyState: string; muted: boolean };
@@ -156,5 +156,34 @@ describe('openMicStream', () => {
     off();
     await openMicStream(async () => stream);
     expect(granted).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('cancelling microphone startup', () => {
+  it('releases the stream if permission arrives after cancellation', async () => {
+    let grant!: (stream: MediaStream) => void;
+    const getUserMedia = vi.fn(
+      () =>
+        new Promise<MediaStream>((resolve) => {
+          grant = resolve;
+        }),
+    );
+    const stop = vi.fn();
+    const context = vi.fn();
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+    vi.stubGlobal('AudioContext', context);
+    vi.stubGlobal('AudioWorkletNode', vi.fn());
+    try {
+      const controller = new AbortController();
+      const opening = startMic(vi.fn(), { signal: controller.signal });
+      controller.abort();
+      grant({ getTracks: () => [{ stop }] } as unknown as MediaStream);
+      await expect(opening).rejects.toMatchObject({ name: 'AbortError' });
+      expect(getUserMedia).toHaveBeenCalledOnce();
+      expect(stop).toHaveBeenCalledOnce();
+      expect(context).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

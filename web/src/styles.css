@@ -259,6 +259,26 @@ select {
   border-color: var(--accent);
 }
 
+.practice-link {
+  color: var(--accent);
+  text-decoration: none;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.practice-link-short {
+  display: none;
+}
+
+@media (max-width: 559px) {
+  .practice-link-full {
+    display: none;
+  }
+  .practice-link-short {
+    display: inline;
+  }
+}
+
 .chip svg {
   flex: none;
   color: var(--muted);

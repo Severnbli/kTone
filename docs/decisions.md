@@ -375,3 +375,9 @@ AudioRecord captures mono PCM. AudioTrack plays the reference and the two most r
 The native practice screen opens a local audio document through the Android picker. MediaExtractor seeks into the track and the platform decoder produces mono PCM for the selected passage. The 30-second limit bounds recording, playback and analysis memory independently of the song length. The original file remains untouched.
 
 One cached fragment supplies the audio loop and the Rust pitch tracker's input. The graph and both takes use elapsed time from the start of that fragment. A successful change of song or boundaries replaces the reference and clears incompatible takes together. Cancelling an edit or failing to decode a file keeps the previous comparison. The existing single-pitch detector also works offline on recordings of a solo voice or instrument. Isolating a vocal from a backing track would require a separate source-separation step.
+
+## 2026-12-26 – Transpose a practice reference at its original tempo
+
+The app keeps the decoded fragment and its detected pitch curve at the original key. AndroidX Media3's SonicAudioProcessor renders the requested shift on the audio worker. Pitch is scaled by 2^(semitones / 12) at unit speed. The result uses the original sample rate and sample count for one-shot playback and for every loop. Changing the playback sample rate alone would also change the length of the phrase. Each adjustment uses the original PCM, so successive changes do not accumulate processing artifacts. The built-in exercise generates its tones directly at the selected pitches.
+
+On the reference graph, pitched points move by the same number of semitones while timestamps and unvoiced frames stay in place. A completed key change replaces the reference audio and curve together and starts a fresh pair of takes. Captured audio and its detected pitches always represent what the singer actually sang.

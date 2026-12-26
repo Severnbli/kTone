@@ -32,9 +32,9 @@ kTone listens to your voice and shows in real time which note you are singing, h
 
 kTone Native runs on Android 8.0 or later. Tap **Start microphone** to see the detected note, frequency, cents and recent pitch curve.
 
-In **Repeat the phrase**, start with the built-in four notes or choose an audio file from the phone. Select the start and end of a passage up to 30 seconds long. Play it once or loop it while listening. Tap **Record** and sing after the one-second lead-in. The chart overlays the reference and your last two takes on the same timeline. You can replay either take and compare where you sang high, low or late.
+In **Repeat the phrase**, start with the built-in four notes or choose an audio file from the phone. Select the start and end of a passage up to 30 seconds long. Raise or lower the reference in semitone steps, up to one octave in either direction. Its duration and tempo stay the same. Play the selected fragment once or loop it while listening. Tap **Record** and sing after the one-second lead-in. The chart overlays the transposed reference and your last two takes on the same timeline. Each take plays back at the pitch you sang.
 
-Song analysis follows a single pitch, so a solo voice or instrument gives the clearest reference. With a mix it can follow the accompaniment. Audio stays on the phone. Applying a different fragment starts a fresh comparison, and leaving the exercise clears the recordings.
+Song analysis follows a single pitch, so a solo voice or instrument gives the clearest reference. With a mix it can follow the accompaniment. Audio stays on the phone. Changing the key or the fragment starts a fresh comparison. Editing the boundaries of the same song keeps its key. Reset returns to the original pitch. Leaving the exercise clears the recordings.
 
 The Compose app uses the device microphone and speaker offline. It has its own application ID, so you can install it alongside the WebView app. To build on Linux or macOS, install JDK 17 or 21, Android SDK platform 35, build-tools 34.0.0, NDK r28c (28.2.13676358) and rustup. Set `ANDROID_HOME` to the SDK root. Gradle builds the JNI libraries for both ARM and x86, in 32-bit and 64-bit versions.
 

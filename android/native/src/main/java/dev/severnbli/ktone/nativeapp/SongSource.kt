@@ -65,6 +65,7 @@ internal fun SongSource(state: AudioUiState, controller: AudioController) {
                 }
             }
         }
+        TransposeControls(state, controller)
     }
     if (editing && song != null) {
         FragmentDialog(state.startMs, state.endMs, song.durationMs,

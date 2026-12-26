@@ -15,7 +15,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 enum class AudioPhase { IDLE, TUNER, LOADING, REFERENCE, LEAD_IN, RECORDING, ANALYZING, REPLAY }
-enum class AudioFailure { PERMISSION, INPUT, OUTPUT, SONG }
+enum class AudioFailure { PERMISSION, INPUT, OUTPUT, SONG, TRANSPOSE }
 
 data class AudioUiState(
     val phase: AudioPhase = AudioPhase.IDLE,
@@ -29,6 +29,8 @@ data class AudioUiState(
     val startMs: Long = 0,
     val endMs: Long = PhraseExercise.DURATION_MS,
     val referencePoints: List<PitchPoint> = emptyList(),
+    val semitones: Int = 0,
+    val pendingSemitones: Int? = null,
     val isLooping: Boolean = false,
 ) {
     val durationSeconds: Float get() = (endMs - startMs) / 1000f
@@ -36,9 +38,17 @@ data class AudioUiState(
 
 /** All public actions and observable state belong to the main thread. */
 class AudioController : ViewModel() {
+    private data class OriginalFragment(
+        val song: SongInfo,
+        val bounds: SegmentBounds,
+        val audio: SongClip,
+        val pitch: List<PitchPoint>,
+    )
+
     private val main = Handler(Looper.getMainLooper())
     private val jobs = AudioJobs({ action -> main.post { action() } })
     private val recordings = mutableMapOf<Int, TakeBuffer>()
+    private var originalFragment: OriginalFragment? = null
     private var songClip: SongClip? = null
     var state by mutableStateOf(AudioUiState())
         private set
@@ -82,7 +92,7 @@ class AudioController : ViewModel() {
         begin(AudioPhase.LOADING, AudioFailure.SONG) { job ->
             val song = SongDecoder.inspect(app, uri)
             val bounds = PhraseExercise.segment(song.durationMs, 0, PhraseExercise.DEFAULT_SEGMENT_MS)
-            loadSegment(job, app, song, bounds)
+            loadSegment(job, app, song, bounds, 0)
         }
     }
 
@@ -94,19 +104,53 @@ class AudioController : ViewModel() {
             return
         }
         val app = context.applicationContext
-        begin(AudioPhase.LOADING, AudioFailure.SONG) { job -> loadSegment(job, app, song, bounds) }
+        val semitones = state.semitones
+        begin(AudioPhase.LOADING, AudioFailure.SONG) { job -> loadSegment(job, app, song, bounds, semitones) }
     }
 
-    private fun loadSegment(job: AudioJobs.Job, context: Context, song: SongInfo, bounds: SegmentBounds) {
+    private fun loadSegment(job: AudioJobs.Job, context: Context, song: SongInfo, bounds: SegmentBounds, semitones: Int) {
         if (!job.active()) return
         val clip = SongDecoder.decode(context, song, bounds.startMs, bounds.endMs, job::active)
         val points = analyze(job, clip.samples, clip.sampleRate)
-        // Swap audio and curves together. A cancelled or unreadable file preserves the last exercise.
+        renderReference(job, OriginalFragment(song, bounds, clip, points), semitones, resumeLoop = false)
+    }
+
+    fun setTranspose(semitones: Int) {
+        val pending = state.pendingSemitones
+        if (state.phase != AudioPhase.IDLE && state.phase != AudioPhase.REFERENCE && pending == null) return
+        val target = semitones.coerceIn(-PhraseExercise.MAX_TRANSPOSE, PhraseExercise.MAX_TRANSPOSE)
+        if (target == (pending ?: state.semitones)) return
+        val resumeLoop = state.isLooping
+        if (target == state.semitones) {
+            // Returning to the committed key before the render finishes keeps its recordings.
+            stop()
+            if (resumeLoop) playReference(loop = true)
+            return
+        }
+        val source = originalFragment
+        begin(AudioPhase.LOADING, AudioFailure.TRANSPOSE, loop = resumeLoop, pendingSemitones = target) { job ->
+            renderReference(job, source, target, resumeLoop)
+        }
+    }
+
+    private fun renderReference(job: AudioJobs.Job, source: OriginalFragment?, semitones: Int, resumeLoop: Boolean) {
+        if (!job.active()) return
+        val original = source?.audio
+        val clip = if (original == null || semitones == 0) original else {
+            val samples = FragmentTransposer.transpose(original.samples, original.sampleRate, semitones, job::active)
+            SongClip(samples, original.sampleRate)
+        }
+        val contour = source?.pitch.orEmpty()
+        val shifted = if (semitones == 0) contour else contour.map { it.copy(midi = it.midi?.plus(semitones)) }
+        // Commit the playable samples, target and attempts in the same main-thread callback.
         job.publish {
+            originalFragment = source
             songClip = clip
             recordings.clear()
-            state = state.copy(song = song, startMs = bounds.startMs, endMs = bounds.endMs,
-                referencePoints = points, takes = emptyList())
+            state = idleState().copy(song = source?.song, startMs = source?.bounds?.startMs ?: 0L,
+                endMs = source?.bounds?.endMs ?: PhraseExercise.DURATION_MS, referencePoints = shifted,
+                semitones = semitones, takes = emptyList())
+            if (resumeLoop) playReference(loop = true)
         }
     }
 
@@ -116,9 +160,10 @@ class AudioController : ViewModel() {
 
     fun playReference(loop: Boolean = false) {
         val clip = songClip
+        val semitones = state.semitones
         begin(AudioPhase.REFERENCE, AudioFailure.OUTPUT, loop = loop) { job ->
             val rate = clip?.sampleRate ?: 48000
-            playback(job, clip?.samples ?: PhraseExercise.reference(rate), rate, loop)
+            playback(job, clip?.samples ?: PhraseExercise.reference(rate, semitones), rate, loop)
         }
     }
 
@@ -190,10 +235,11 @@ class AudioController : ViewModel() {
         failure: AudioFailure,
         take: Int? = null,
         loop: Boolean = false,
+        pendingSemitones: Int? = null,
         work: (AudioJobs.Job) -> Unit,
     ) {
         if (jobs.closed) return
-        state = idleState().copy(phase = phase, playingTake = take, isLooping = loop)
+        state = idleState().copy(phase = phase, playingTake = take, isLooping = loop, pendingSemitones = pendingSemitones)
         jobs.run { job ->
             val error = try {
                 work(job)
@@ -208,7 +254,7 @@ class AudioController : ViewModel() {
     }
 
     private fun idleState() = state.copy(phase = AudioPhase.IDLE, playingTake = null, progressSeconds = 0f,
-        reading = null, trace = emptyList(), error = null, isLooping = false)
+        reading = null, trace = emptyList(), error = null, isLooping = false, pendingSemitones = null)
 
     fun stop() {
         jobs.cancel()
@@ -217,6 +263,7 @@ class AudioController : ViewModel() {
 
     fun clearPractice() {
         jobs.cancel()
+        originalFragment = null
         songClip = null
         recordings.clear()
         state = AudioUiState()

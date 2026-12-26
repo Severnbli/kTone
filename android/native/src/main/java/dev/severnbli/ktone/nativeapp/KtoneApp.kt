@@ -167,6 +167,7 @@ private fun AudioError(failure: AudioFailure, openAppSettings: () -> Unit) {
                 AudioFailure.INPUT -> R.string.input_failed
                 AudioFailure.OUTPUT -> R.string.output_failed
                 AudioFailure.SONG -> R.string.song_failed
+                AudioFailure.TRANSPOSE -> R.string.transpose_failed
             }
             Text(stringResource(message), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (failure == AudioFailure.PERMISSION) {

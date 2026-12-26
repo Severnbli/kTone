@@ -34,6 +34,19 @@
     <string name="time_later">%1$s на 0,1 секунды позже</string>
     <string name="fragment_new_takes">При изменении границ предыдущие попытки будут удалены.</string>
     <string name="loading_fragment">Готовим фрагмент…</string>
+    <string name="transpose_title">Тональность</string>
+    <string name="transpose_down">Ниже на полутон</string>
+    <string name="transpose_up">Выше на полутон</string>
+    <string name="transpose_reset">Сбросить</string>
+    <plurals name="transpose_value">
+        <item quantity="one">%1$s полутон</item>
+        <item quantity="few">%1$s полутона</item>
+        <item quantity="many">%1$s полутонов</item>
+        <item quantity="other">%1$s полутона</item>
+    </plurals>
+    <string name="transpose_new_takes">При смене тональности предыдущие попытки будут удалены.</string>
+    <string name="changing_key">Меняем тональность…</string>
+    <string name="transpose_failed">Не удалось изменить тональность. Попробуйте ещё раз.</string>
     <string name="song_pitch">Высота фрагмента</string>
     <string name="song_mix_hint">Линия показывает преобладающую высоту звука. В песне с аккомпанементом это может быть нота инструмента.</string>
     <string name="no_reference_pitch">Высоту во фрагменте определить не удалось. Можно послушать его и сравнить свои попытки.</string>

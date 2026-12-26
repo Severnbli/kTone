@@ -53,17 +53,21 @@ class AudioPracticeTest {
 
     @Test fun referenceMatchesEveryDrawnNoteAndHasSilentEdges() {
         val rate = 44100
-        val pcm = PhraseExercise.reference(rate)
-        assertEquals(141120, pcm.size)
         assertEquals(listOf(62, 65, 64, 62), PhraseExercise.notes.map { it.midi })
-        for (note in PhraseExercise.notes) {
-            val start = (note.startSeconds * rate).roundToInt()
-            val end = ((note.startSeconds + note.durationSeconds) * rate).roundToInt()
-            assertEquals(0, pcm[start].toInt())
-            assertEquals(0, pcm[end - 1].toInt())
-            val crossings = (start + 1 until end).count { pcm[it] > 0 && pcm[it - 1] <= 0 }
-            val expectedHz = 440 * 2.0.pow((note.midi - 69) / 12.0)
-            assertTrue(abs(crossings / note.durationSeconds - expectedHz) < 1.3)
+        for (shift in listOf(-12, 0, 7)) {
+            val pcm = PhraseExercise.reference(rate, shift)
+            val notes = PhraseExercise.notesAt(shift)
+            assertEquals(141120, pcm.size)
+            for ((original, note) in PhraseExercise.notes.zip(notes)) {
+                assertEquals(original.copy(midi = original.midi + shift), note)
+                val start = (note.startSeconds * rate).roundToInt()
+                val end = ((note.startSeconds + note.durationSeconds) * rate).roundToInt()
+                assertEquals(0, pcm[start].toInt())
+                assertEquals(0, pcm[end - 1].toInt())
+                val crossings = (start + 1 until end).count { pcm[it] > 0 && pcm[it - 1] <= 0 }
+                val expectedHz = 440 * 2.0.pow((note.midi - 69) / 12.0)
+                assertTrue(abs(crossings / note.durationSeconds - expectedHz) < 1.3)
+            }
         }
     }
 

@@ -17,11 +17,15 @@ object PhraseExercise {
     const val MIN_SEGMENT_MS = 500L
     const val MAX_SEGMENT_MS = 30000L
     const val DEFAULT_SEGMENT_MS = 5000L
+    const val MAX_TRANSPOSE = 12
     const val durationSeconds = DURATION_MS / 1000f
     const val leadInSeconds = 1f
     val notes = listOf(62, 65, 64, 62).mapIndexed { index, midi ->
         PhraseNote(midi, index * 0.8f, 0.8f)
     }
+
+    fun notesAt(semitones: Int): List<PhraseNote> =
+        if (semitones == 0) notes else notes.map { it.copy(midi = it.midi + semitones) }
 
     internal fun segment(durationMs: Long, startMs: Long, endMs: Long): SegmentBounds {
         require(durationMs > 0)
@@ -31,9 +35,9 @@ object PhraseExercise {
         return SegmentBounds(start, start + duration)
     }
 
-    internal fun reference(sampleRate: Int): ShortArray {
+    internal fun reference(sampleRate: Int, semitones: Int = 0): ShortArray {
         val samples = ShortArray((durationSeconds * sampleRate).roundToInt())
-        for (note in notes) {
+        for (note in notesAt(semitones)) {
             val start = (note.startSeconds * sampleRate).roundToInt()
             val end = ((note.startSeconds + note.durationSeconds) * sampleRate).roundToInt()
             val frequency = 440.0 * 2.0.pow((note.midi - 69) / 12.0)

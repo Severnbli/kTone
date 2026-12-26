@@ -130,7 +130,7 @@ internal fun PracticeActions(state: AudioUiState, controller: AudioController, r
         AudioPhase.LEAD_IN -> stringResource(R.string.prepare_voice)
         AudioPhase.RECORDING -> stringResource(R.string.sing_now)
         AudioPhase.ANALYZING -> stringResource(R.string.plotting_take)
-        AudioPhase.LOADING -> stringResource(R.string.loading_fragment)
+        AudioPhase.LOADING -> stringResource(if (state.pendingSemitones != null) R.string.changing_key else R.string.loading_fragment)
         AudioPhase.REFERENCE -> stringResource(if (state.isLooping) R.string.loop_playing else R.string.reference_playing)
         AudioPhase.REPLAY -> stringResource(R.string.take_playing, state.playingTake ?: 0)
         else -> ""
@@ -146,9 +146,11 @@ private fun PracticeChart(state: AudioUiState) {
     val colors = MaterialTheme.colorScheme
     val notes = stringArrayResource(R.array.pitch_names)
     val imported = state.song != null
-    val referenceLabel = if (imported) stringResource(R.string.song_pitch) else
+    val referenceNotes = if (imported) emptyList() else PhraseExercise.notesAt(state.semitones)
+    val referenceName = if (imported) stringResource(R.string.song_pitch) else
         stringResource(R.string.reference_legend) + " · " +
-            PhraseExercise.notes.joinToString(" · ") { notes[Math.floorMod(it.midi, 12)] }
+            referenceNotes.joinToString(" · ") { notes[Math.floorMod(it.midi, 12)] }
+    val referenceLabel = if (state.semitones == 0) referenceName else "$referenceName · ${semitoneLabel(state.semitones)}"
     val title = stringResource(R.string.phrase_chart)
     val traces = state.takes.map { take ->
         val old = take.number != state.takes.last().number
@@ -166,7 +168,7 @@ private fun PracticeChart(state: AudioUiState) {
         }
         PitchChart(
             traces = referenceTrace + traces, start = 0f, end = state.durationSeconds,
-            reference = if (imported) emptyList() else PhraseExercise.notes, cursor = cursor, description = "$title. $referenceLabel",
+            reference = referenceNotes, cursor = cursor, description = "$title. $referenceLabel",
             modifier = Modifier.fillMaxWidth().height(160.dp).testTag("practice_chart"),
         )
         ChartKey(referenceLabel, colors.primary, thick = true)

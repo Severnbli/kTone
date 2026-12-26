@@ -32,6 +32,17 @@
     <string name="time_later">%1$s, 0.1 seconds later</string>
     <string name="fragment_new_takes">Applying new boundaries clears both takes.</string>
     <string name="loading_fragment">Preparing the fragment…</string>
+    <string name="transpose_title">Key</string>
+    <string name="transpose_down">Lower by one semitone</string>
+    <string name="transpose_up">Raise by one semitone</string>
+    <string name="transpose_reset">Reset key</string>
+    <plurals name="transpose_value">
+        <item quantity="one">%1$s semitone</item>
+        <item quantity="other">%1$s semitones</item>
+    </plurals>
+    <string name="transpose_new_takes">Changing key clears your previous takes.</string>
+    <string name="changing_key">Changing key…</string>
+    <string name="transpose_failed">Could not change the key. Try again.</string>
     <string name="song_pitch">Fragment pitch</string>
     <string name="song_mix_hint">The curve follows the most prominent pitch. In a mix this can be an instrument.</string>
     <string name="no_reference_pitch">No clear pitch detected in this fragment. You can still listen and compare your takes.</string>

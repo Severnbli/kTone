@@ -6,10 +6,23 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-data class PitchPoint(val seconds: Float, val midi: Float?)
+data class PitchPoint(val seconds: Float, val midi: Float?, val centerMidi: Float? = midi) {
+    internal fun transposed(semitones: Int) = copy(midi = midi?.plus(semitones), centerMidi = centerMidi?.plus(semitones))
+
+    internal companion object {
+        fun fromDetector(seconds: Float, values: FloatArray?): PitchPoint {
+            val center = if (values != null && values[4] != 0f) values[2] + values[3] / 100f else null
+            return PitchPoint(seconds, values?.get(1), center)
+        }
+    }
+}
 data class PitchReading(val hz: Float, val midi: Float, val stableMidi: Int, val cents: Float, val centerReady: Boolean)
 data class PhraseNote(val midi: Int, val startSeconds: Float, val durationSeconds: Float)
-data class PracticeTake(val number: Int, val points: List<PitchPoint>)
+enum class TakeSaveStatus { UNSAVED, SAVING, SAVED, FAILED }
+data class PracticeTake(
+    val number: Int, val points: List<PitchPoint>, val id: String, val recordedAtMs: Long,
+    val saveStatus: TakeSaveStatus = TakeSaveStatus.UNSAVED,
+)
 internal data class SegmentBounds(val startMs: Long, val endMs: Long)
 
 object PhraseExercise {

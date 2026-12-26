@@ -80,7 +80,8 @@ internal fun PitchChart(
         for (tick in timeTicks) {
             val seconds = if (relativeTime) end + tick else tick.toFloat()
             val column = x(seconds)
-            drawLine(colors.outlineVariant, Offset(column, top), Offset(column, bottom))
+            drawLine(colors.outlineVariant.copy(alpha = .65f), Offset(column, top), Offset(column, bottom),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 4.dp.toPx())))
             val label = measurer.measure("$tick $unit", labels)
             drawText(label, topLeft = Offset((column - label.size.width / 2f).coerceIn(0f, (size.width - label.size.width).coerceAtLeast(0f)), bottom + 4.dp.toPx()))
         }

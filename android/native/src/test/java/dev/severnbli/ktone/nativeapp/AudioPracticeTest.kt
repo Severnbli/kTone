@@ -14,6 +14,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AudioPracticeTest {
+    @Test fun vibratoKeepsItsDrawnPitchAndSeparatelyTracksTheReadyNoteCenter() {
+        val values = floatArrayOf(445f, 69.73f, 69f, -12.5f, 0f)
+        val onset = PitchPoint.fromDetector(.1f, values)
+        assertEquals(PitchPoint(.1f, 69.73f, null), onset)
+        values[4] = 1f
+        val held = PitchPoint.fromDetector(.5f, values)
+        assertEquals(PitchPoint(.5f, 69.73f, 68.875f), held)
+        assertEquals(PitchPoint(.5f, 72.73f, 71.875f), held.transposed(3))
+        assertEquals(PitchPoint(.1f, 64.73f, null), onset.transposed(-5))
+        assertEquals(PitchPoint(1f, null, null), PitchPoint.fromDetector(1f, null).transposed(7))
+    }
+
     @Test fun capturesOnlyThePhraseAcrossLeadInAndEndBoundaries() {
         val take = TakeBuffer(10)
         take.append(shortArrayOf(9, 9, 9), 3)

@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -20,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -31,6 +31,7 @@ private object OpenLocalAudio : ActivityResultContracts.OpenDocument() {
         super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SongSource(state: AudioUiState, controller: AudioController) {
     val context = LocalContext.current
@@ -40,32 +41,34 @@ internal fun SongSource(state: AudioUiState, controller: AudioController) {
     val song = state.song
     var editing by rememberSaveable(song?.uri?.toString()) { mutableStateOf(false) }
     val idle = state.phase == AudioPhase.IDLE
-    Panel {
-        Text(
-            song?.name ?: stringResource(R.string.builtin_exercise),
-            Modifier.testTag("practice_song_name"), style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         if (song != null) {
-            Text(stringResource(R.string.selected_range, timestamp(state.startMs), timestamp(state.endMs),
-                timestamp(song.durationMs)), Modifier.testTag("practice_selected_range"))
-            OutlinedButton(onClick = { editing = true }, enabled = idle,
-                modifier = Modifier.testTag("practice_edit_fragment")) {
-                Text(stringResource(R.string.edit_fragment))
-            }
+            FilledTonalButton(
+                onClick = { editing = true }, enabled = idle,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("practice_edit_fragment"),
+                shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp),
+            ) { Text(stringResource(R.string.edit_fragment)) }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { picker.launch(arrayOf("audio/*")) }, enabled = idle,
-                modifier = Modifier.testTag("practice_pick_song")) {
-                Text(stringResource(if (song == null) R.string.choose_song else R.string.replace_song))
-            }
-            if (song != null) {
-                TextButton(onClick = controller::useBuiltIn, enabled = idle, modifier = Modifier.testTag("practice_builtin")) {
-                    Text(stringResource(R.string.use_exercise))
-                }
-            }
+        TextButton(
+            onClick = { picker.launch(arrayOf("audio/*")) }, enabled = idle,
+            modifier = Modifier.heightIn(min = 48.dp).testTag("practice_pick_song"),
+            contentPadding = PaddingValues(horizontal = 6.dp),
+        ) {
+            StudioIcon(StudioGlyph.Folder, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(if (song == null) R.string.choose_song else R.string.replace_song))
         }
-        TransposeControls(state, controller)
+        if (song != null) {
+            TextButton(
+                onClick = controller::useBuiltIn, enabled = idle,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("practice_builtin"),
+                contentPadding = PaddingValues(horizontal = 6.dp),
+            ) { Text(stringResource(R.string.use_exercise)) }
+        }
     }
     if (editing && song != null) {
         FragmentDialog(state.startMs, state.endMs, song.durationMs,

@@ -1,0 +1,8 @@
+<resources>
+    <style name="StudioWindow" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F7F5EF</item>
+        <item name="android:statusBarColor">#F7F5EF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#205568</item>
+    </style>
+</resources>

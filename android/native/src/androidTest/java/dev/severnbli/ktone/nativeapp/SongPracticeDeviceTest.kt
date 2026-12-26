@@ -29,7 +29,8 @@ class SongPracticeDeviceTest {
                 screen.onActivity { it.audio.importSong(context, Uri.fromFile(file)) }
                 val original = awaitState(screen)
                 assertTrue(original.referencePoints.any { it.midi == null })
-                assertTrue(original.referencePoints.any { it.midi != null })
+                assertTrue(original.referencePoints.any { it.midi != null && it.centerMidi == null })
+                assertTrue(original.referencePoints.any { it.centerMidi != null && abs(it.centerMidi - 57f) < 0.15f })
                 screen.onActivity {
                     val audio = it.audio
                     audio.saveTake(TakeBuffer(rate, 2000), listOf(PitchPoint(0.8f, 57f)))
@@ -46,7 +47,7 @@ class SongPracticeDeviceTest {
                 val shifted = awaitState(screen)
                 assertEquals(-5, shifted.semitones)
                 assertTrue(shifted.takes.isEmpty())
-                assertEquals(original.referencePoints.map { it.copy(midi = it.midi?.minus(5)) }, shifted.referencePoints)
+                assertEquals(original.referencePoints.map { PitchPoint(it.seconds, it.midi?.minus(5), it.centerMidi?.minus(5)) }, shifted.referencePoints)
 
                 val sung = listOf(PitchPoint(0.8f, 52.3f))
                 screen.onActivity {

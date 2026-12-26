@@ -1,7 +1,8 @@
 <resources>
+    <string name="nav_tuner">Тюнер</string>
+    <string name="nav_phrase">Занятие</string>
     <string name="voice_tuner">Тюнер для голоса</string>
     <string name="repeat_phrase">Повтори фразу</string>
-    <string name="back_to_tuner">К тюнеру</string>
     <string name="pitch_title">Ваша нота</string>
     <string name="tuning_reference">Ля¹ · 440 Гц</string>
     <string name="ready_to_tune">Включите микрофон и спойте ноту.</string>
@@ -32,7 +33,7 @@
     <string name="fragment_limits">Длина песни %1$s. Выберите до 30 секунд ползунками или введите время.</string>
     <string name="time_earlier">%1$s на 0,1 секунды раньше</string>
     <string name="time_later">%1$s на 0,1 секунды позже</string>
-    <string name="fragment_new_takes">При изменении границ предыдущие попытки будут удалены.</string>
+    <string name="fragment_new_takes">Новые границы начнут новое сравнение. Сохранённые попытки останутся в истории.</string>
     <string name="loading_fragment">Готовим фрагмент…</string>
     <string name="transpose_title">Тональность</string>
     <string name="transpose_down">Ниже на полутон</string>
@@ -44,7 +45,7 @@
         <item quantity="many">%1$s полутонов</item>
         <item quantity="other">%1$s полутона</item>
     </plurals>
-    <string name="transpose_new_takes">При смене тональности предыдущие попытки будут удалены.</string>
+    <string name="transpose_new_takes">Смена тональности начнёт новое сравнение. Сохранённые попытки останутся в истории.</string>
     <string name="changing_key">Меняем тональность…</string>
     <string name="transpose_failed">Не удалось изменить тональность. Попробуйте ещё раз.</string>
     <string name="song_pitch">Высота фрагмента</string>
@@ -56,7 +57,7 @@
     <string name="stop_loop">Снять цикл</string>
     <string name="stop_playback">Стоп</string>
     <string name="loop_playing">Фрагмент звучит по кругу</string>
-    <string name="phrase_instruction">Послушайте образец, затем запишите ту же фразу своим голосом.</string>
+    <string name="phrase_instruction">Послушайте образец и спойте следом.</string>
     <string name="phrase_chart">Высота и время</string>
     <string name="phrase_time">%1$.1f с</string>
     <string name="time_unit">с</string>
@@ -75,7 +76,36 @@
     <string name="no_pitch">Высота не определилась</string>
     <string name="replay_take">Прослушать попытку %1$d</string>
     <string name="stop_replay">Остановить попытку %1$d</string>
-    <string name="practice_privacy">Две последние записи остаются на устройстве до выхода из упражнения.</string>
+    <string name="practice_history">История</string>
+    <string name="history_back_practice">К занятию</string>
+    <string name="history_back_groups">Все фрагменты</string>
+    <string name="history_save">Сохранить</string>
+    <string name="history_saved">Сохранено</string>
+    <string name="history_saving">Сохраняем…</string>
+    <string name="history_save_again">Сохранить снова</string>
+    <string name="history_save_failed">Не удалось сохранить запись на телефоне.</string>
+    <string name="history_empty">Сохранённых попыток пока нет. Запишите фразу и нажмите «Сохранить» у нужной попытки.</string>
+    <string name="history_read_failed">Не удалось загрузить сохранённые записи.</string>
+    <string name="history_delete_failed">Не удалось удалить эту запись.</string>
+    <string name="history_resume_failed">Не удалось открыть этот фрагмент для занятия.</string>
+    <string name="history_play_failed">Не удалось воспроизвести сохранённую запись.</string>
+    <string name="history_retry">Повторить</string>
+    <string name="history_fragment">%1$s – %2$s · %3$s</string>
+    <string name="history_group_activity">%1$s · Последняя запись %2$s</string>
+    <string name="history_pick_two">Выберите до двух попыток для сравнения. Третья выбранная запись заменит A.</string>
+    <string name="history_delete">Удалить</string>
+    <string name="history_delete_title">Удалить попытку из истории?</string>
+    <string name="history_resume">Заниматься с этим фрагментом</string>
+    <string name="history_comparison">Сравнение попыток</string>
+    <string name="history_score">%1$d %%</string>
+    <string name="history_score_hint">Доля времени, когда центр ноты был в пределах ±50 центов от эталона. Переходы без устойчивой высоты пропускаются.</string>
+    <plurals name="history_count">
+        <item quantity="one">%1$d попытка</item>
+        <item quantity="few">%1$d попытки</item>
+        <item quantity="many">%1$d попыток</item>
+        <item quantity="other">%1$d попытки</item>
+    </plurals>
+    <string name="practice_privacy">Чтобы оставить попытку в истории на этом телефоне, нажмите «Сохранить».</string>
     <string name="mic_denied">Микрофон отключён. Разрешите приложению доступ к нему в настройках.</string>
     <string name="app_settings">Настройки приложения</string>
     <string name="input_failed">Запись прервалась. Проверьте микрофон и попробуйте ещё раз.</string>

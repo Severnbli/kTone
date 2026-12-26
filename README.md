@@ -32,11 +32,13 @@ kTone listens to your voice and shows in real time which note you are singing, h
 
 kTone Native runs on Android 8.0 or later. Tap **Start microphone** to see the detected note, frequency, cents and recent pitch curve.
 
-In **Repeat the phrase**, start with the built-in four notes or choose an audio file from the phone. Select the start and end of a passage up to 30 seconds long. Raise or lower the reference in semitone steps, up to one octave in either direction. Its duration and tempo stay the same. Play the selected fragment once or loop it while listening. Tap **Record** and sing after the one-second lead-in. The chart overlays the transposed reference and your last two takes on the same timeline. Each take plays back at the pitch you sang.
+In **Repeat the phrase**, start with the built-in four notes or choose an audio file from the phone. Drag across the song waveform to mark a passage up to 30 seconds long. Release to hear it loop, drag either edge to trim it, or zoom in to place an edge precisely. The time fields remain available for exact boundaries. Raise or lower the reference in semitone steps, up to one octave in either direction. Its duration and tempo stay the same. Play the selected fragment once or loop it while listening. Tap **Record** and sing after the one-second lead-in. The chart overlays the transposed reference and your last two takes on the same timeline. Each take plays back at the pitch you sang.
 
 Tap **Save** beside a take to keep it on this phone. **History** groups recordings by source, exact fragment boundaries and transposition. Open a group and choose up to two dated takes. Play either recording or compare both pitch curves against the same reference. The percentage beside each date measures time sung within half a semitone of the target using the stable center of each note. Voiced transitions without a settled center are skipped. The graph shows the full pitch movement, including vibrato. A silent take scores zero against a voiced reference. When the reference has no detectable pitch, the graph has no percentage.
 
 Use **Practice this fragment** in history to return to the saved passage and key, even if the source file has moved. A take stays in history until you delete it or clear the app's data. Uninstalling removes the local archive. Changing the key or fragment starts a fresh comparison, and switching between the three tabs keeps the current exercise. Closing the app can discard unsaved takes. Editing the boundaries of the same song keeps its key. Reset returns to the original pitch.
+
+The **Open X-Minus** button opens the backing-track catalog in your browser. To practise with a file you have saved on your phone, return to kTone and use the audio picker.
 
 Song analysis follows a single pitch, so a solo voice or instrument gives the clearest reference. With a mix it can follow the accompaniment. All audio stays on the phone.
 

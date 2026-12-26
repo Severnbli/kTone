@@ -21,7 +21,9 @@
     <string name="live_pitch_duration">Last 6 seconds</string>
     <string name="builtin_exercise">Four-note exercise</string>
     <string name="selected_range">%1$s – %2$s of %3$s</string>
-    <string name="edit_fragment">Select fragment</string>
+    <string name="edit_fragment">Enter times</string>
+    <string name="open_xminus">Open X-Minus</string>
+    <string name="no_catalog_browser">A browser is needed to open X-Minus.</string>
     <string name="choose_song">Choose song from device</string>
     <string name="replace_song">Change song</string>
     <string name="use_exercise">Use exercise</string>

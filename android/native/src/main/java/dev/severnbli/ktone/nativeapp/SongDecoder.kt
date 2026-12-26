@@ -15,6 +15,8 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CancellationException
+import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -42,14 +44,30 @@ internal object SongDecoder {
             val endUs = firstUs + endMs * 1000
             extractor.seekTo(maxOf(firstUs, startUs - PREROLL_US), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val clip = ClipWriter(startUs, endUs)
-            if (format.getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_RAW) {
-                decodeRaw(extractor, format, clip, active)
-            } else {
-                decodeCompressed(extractor, format, clip, active)
-            }
-            checkActive(active)
+            readPcm(extractor, format, clip, active)
             clip.finish()
         }
+    }
+
+    /** Linear full-scale peaks. Each bin covers the same fraction of the source song's timeline. */
+    fun waveform(context: Context, song: SongInfo, active: () -> Boolean): FloatArray {
+        checkActive(active)
+        return withTrack(context, song.uri) { extractor, format ->
+            val firstUs = extractor.sampleTime.coerceAtLeast(0L)
+            val durationUs = Math.multiplyExact(song.durationMs, 1000L)
+            val peaks = WaveformWriter(firstUs, Math.addExact(firstUs, durationUs))
+            readPcm(extractor, format, peaks, active)
+            peaks.finish()
+        }
+    }
+
+    private fun readPcm(extractor: MediaExtractor, format: MediaFormat, writer: PcmWriter, active: () -> Boolean) {
+        if (format.getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_RAW) {
+            decodeRaw(extractor, format, writer, active)
+        } else {
+            decodeCompressed(extractor, format, writer, active)
+        }
+        checkActive(active)
     }
 
     private fun displayName(context: Context, uri: Uri): String {
@@ -107,25 +125,25 @@ internal object SongDecoder {
         if (!active()) throw CancellationException("Audio selection changed")
     }
 
-    private fun decodeRaw(extractor: MediaExtractor, format: MediaFormat, clip: ClipWriter, active: () -> Boolean) {
+    private fun decodeRaw(extractor: MediaExtractor, format: MediaFormat, writer: PcmWriter, active: () -> Boolean) {
         val capacity = if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
             format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
         } else 64 * 1024
         require(capacity in 1..8 * 1024 * 1024)
         val data = ByteBuffer.allocateDirect(capacity).order(ByteOrder.nativeOrder())
-        clip.configure(format)
-        while (extractor.sampleTrackIndex >= 0 && extractor.sampleTime < clip.endUs) {
+        writer.configure(format)
+        while (extractor.sampleTrackIndex >= 0 && extractor.sampleTime < writer.endUs) {
             checkActive(active)
             data.clear()
             val size = extractor.readSampleData(data, 0)
             if (size <= 0) break
             data.limit(size).position(0)
-            clip.append(data, extractor.sampleTime)
+            writer.append(data, extractor.sampleTime)
             if (!extractor.advance()) break
         }
     }
 
-    private fun decodeCompressed(extractor: MediaExtractor, format: MediaFormat, clip: ClipWriter, active: () -> Boolean) {
+    private fun decodeCompressed(extractor: MediaExtractor, format: MediaFormat, writer: PcmWriter, active: () -> Boolean) {
         val codec = MediaCodec.createDecoderByType(requireNotNull(format.getString(MediaFormat.KEY_MIME)))
         try {
             codec.configure(format, null, null, 0)
@@ -133,13 +151,13 @@ internal object SongDecoder {
             val info = MediaCodec.BufferInfo()
             var inputDone = false
             var lastProgress = SystemClock.elapsedRealtime()
-            while (!clip.full) {
+            while (!writer.full) {
                 checkActive(active)
                 val input = if (inputDone) -1 else codec.dequeueInputBuffer(0)
                 if (input >= 0) {
                     val timeUs = extractor.sampleTime
                     val buffer = checkNotNull(codec.getInputBuffer(input))
-                    val size = if (extractor.sampleTrackIndex < 0 || timeUs >= clip.endUs + PREROLL_US) -1 else extractor.readSampleData(buffer, 0)
+                    val size = if (extractor.sampleTrackIndex < 0 || timeUs - writer.endUs >= PREROLL_US) -1 else extractor.readSampleData(buffer, 0)
                     inputDone = size < 0
                     if (inputDone) {
                         codec.queueInputBuffer(input, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
@@ -150,7 +168,7 @@ internal object SongDecoder {
                     lastProgress = SystemClock.elapsedRealtime()
                 }
                 when (val out = codec.dequeueOutputBuffer(info, 10_000)) {
-                    MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> clip.configure(codec.outputFormat)
+                    MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> writer.configure(codec.outputFormat)
                     MediaCodec.INFO_TRY_AGAIN_LATER -> {
                         if (SystemClock.elapsedRealtime() - lastProgress > 5_000) throw IOException("Audio decoder stalled")
                     }
@@ -159,7 +177,7 @@ internal object SongDecoder {
                             if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
                                 val data = checkNotNull(codec.getOutputBuffer(out)).order(ByteOrder.nativeOrder())
                                 data.limit(info.offset + info.size).position(info.offset)
-                                clip.append(data, info.presentationTimeUs)
+                                writer.append(data, info.presentationTimeUs)
                             }
                         } finally {
                             codec.releaseOutputBuffer(out, false)
@@ -175,19 +193,19 @@ internal object SongDecoder {
     }
 }
 
-/** Places timestamped PCM on the fragment timeline. Downmix and rate reduction use bounded memory. */
-private class ClipWriter(private val startUs: Long, val endUs: Long) {
-    private var rate = 0
-    private var channels = 0
+/** Align decoded buffers with the source clock, skipping codec preroll and overlapping timestamps. */
+private abstract class PcmWriter(protected val startUs: Long, val endUs: Long) {
+    protected var rate = 0
+        private set
+    protected var channels = 0
+        private set
     private var encoding = 0
     private var bytesPerSample = 0
-    private var outputRate = 0
-    private var pcm = ShortArray(0)
-    private var bucket = -1
-    private var bucketSum = 0
-    private var bucketCount = 0
-    private var nextFrame = 0L
-    val full get() = pcm.isNotEmpty() && nextFrame * 1_000_000 >= (endUs - startUs) * rate
+    protected var frameLimit = 0L
+        private set
+    protected var nextFrame = 0L
+        private set
+    val full get() = rate != 0 && nextFrame >= frameLimit
 
     fun configure(format: MediaFormat) {
         val sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
@@ -205,44 +223,68 @@ private class ClipWriter(private val startUs: Long, val endUs: Long) {
             AudioFormat.ENCODING_PCM_FLOAT, AudioFormat.ENCODING_PCM_32BIT -> 4
             else -> throw IOException("Unsupported audio sample format")
         }
+        frameLimit = ceil((endUs - startUs) * (rate / 1_000_000.0)).toLong()
+        configured()
+    }
+
+    protected open fun configured() {}
+
+    fun append(data: ByteBuffer, timeUs: Long) {
+        check(bytesPerSample > 0)
+        val frameBytes = channels * bytesPerSample
+        val available = data.remaining() / frameBytes
+        val first = ((timeUs - startUs) * (rate / 1_000_000.0)).roundToLong()
+        val skip = (nextFrame - first).coerceIn(0, available.toLong()).toInt()
+        val start = first + skip
+        val stop = minOf(first + available, frameLimit)
+        if (start >= stop) return
+        data.position(data.position() + skip * frameBytes)
+        consume(data, start, stop)
+        nextFrame = stop
+    }
+
+    protected abstract fun consume(data: ByteBuffer, first: Long, limit: Long)
+
+    protected fun sample(data: ByteBuffer): Int = when (encoding) {
+        AudioFormat.ENCODING_PCM_16BIT -> data.short.toInt()
+        AudioFormat.ENCODING_PCM_FLOAT -> (data.float.coerceIn(-1f, 1f) * 32767).toInt()
+        AudioFormat.ENCODING_PCM_8BIT -> ((data.get().toInt() and 255) - 128) shl 8
+        AudioFormat.ENCODING_PCM_32BIT -> data.int shr 16
+        else -> {
+            data.get() // Low byte of little-endian, packed PCM24.
+            data.short.toInt()
+        }
+    }
+}
+
+/** Downmixes and rate-reduces only the selected fragment, for playback and pitch analysis. */
+private class ClipWriter(startUs: Long, endUs: Long) : PcmWriter(startUs, endUs) {
+    private var outputRate = 0
+    private var pcm = ShortArray(0)
+    private var bucket = -1
+    private var bucketSum = 0
+    private var bucketCount = 0
+
+    override fun configured() {
         if (pcm.isEmpty()) {
             outputRate = minOf(rate, 48_000)
             pcm = ShortArray(((endUs - startUs) * outputRate / 1_000_000.0).roundToInt())
         }
     }
 
-    fun append(data: ByteBuffer, timeUs: Long) {
-        check(bytesPerSample > 0)
-        val frameBytes = channels * bytesPerSample
-        val first = ((timeUs - startUs) * rate / 1_000_000.0).roundToLong()
-        val skip = (nextFrame - first).coerceIn(0, (data.remaining() / frameBytes).toLong()).toInt()
-        data.position(data.position() + skip * frameBytes)
-        var frame = first + skip
-        while (data.remaining() >= frameBytes) {
-            val index = frame * outputRate / rate
+    override fun consume(data: ByteBuffer, first: Long, limit: Long) {
+        for (frame in first until limit) {
+            val index = (frame * outputRate / rate).toInt()
             if (index >= pcm.size) break
-            if (index.toInt() != bucket) {
+            if (index != bucket) {
                 finishBucket()
-                bucket = index.toInt()
+                bucket = index
             }
             var mix = 0
-            repeat(channels) {
-                mix += when (encoding) {
-                    AudioFormat.ENCODING_PCM_16BIT -> data.short.toInt()
-                    AudioFormat.ENCODING_PCM_FLOAT -> (data.float.coerceIn(-1f, 1f) * 32767).toInt()
-                    AudioFormat.ENCODING_PCM_8BIT -> ((data.get().toInt() and 255) - 128) shl 8
-                    AudioFormat.ENCODING_PCM_32BIT -> data.int shr 16
-                    else -> {
-                        data.get() // Low byte of little-endian, packed PCM24.
-                        data.short.toInt()
-                    }
-                }
-            }
+            repeat(channels) { mix += sample(data) }
             bucketSum += mix / channels
             bucketCount++
-            frame++
         }
-        nextFrame = maxOf(nextFrame, frame)
     }
 
     private fun finishBucket() {
@@ -255,5 +297,30 @@ private class ClipWriter(private val startUs: Long, val endUs: Long) {
         if (bucket < 0 || pcm.size - 1 - bucket > outputRate / 10) throw IOException("Incomplete audio fragment")
         finishBucket()
         return SongClip(pcm, outputRate)
+    }
+}
+
+/** Scans the loudest channel so opposite-polarity stereo does not disappear in the overview. */
+private class WaveformWriter(startUs: Long, endUs: Long) : PcmWriter(startUs, endUs) {
+    // Short songs need fewer bins to cover them smoothly, even at the minimum input rate.
+    private val peaks = FloatArray(((endUs - startUs) / 250L).coerceIn(1, 16_384).toInt())
+
+    override fun consume(data: ByteBuffer, first: Long, limit: Long) {
+        val framesPerBin = frameLimit.toDouble() / peaks.size
+        var frame = first
+        while (frame < limit) {
+            val bin = (frame / framesPerBin).toInt().coerceIn(peaks.indices)
+            val end = ceil((bin + 1) * framesPerBin).toLong().coerceIn(frame + 1, limit)
+            var peak = 0
+            repeat(((end - frame) * channels).toInt()) { peak = maxOf(peak, abs(sample(data))) }
+            peaks[bin] = maxOf(peaks[bin], peak / 32768f)
+            frame = end
+        }
+    }
+
+    fun finish(): FloatArray {
+        // Container durations may overestimate the decoded track. Unvisited bins stay empty.
+        if (nextFrame == 0L) throw IOException("No audio frames for song waveform")
+        return peaks
     }
 }

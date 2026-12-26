@@ -1,0 +1,9 @@
+<resources>
+    <string name="wave_zoom">Zoom in</string>
+    <string name="wave_overview">Whole song</string>
+    <string name="wave_loading">Building the waveform…</string>
+    <string name="wave_unavailable">The waveform is unavailable. Select the original audio file to try again.</string>
+    <string name="wave_hint">Drag across the wave to loop a phrase. Move A or B to trim it.</string>
+    <string name="wave_description">Song waveform. A %1$s, B %2$s.</string>
+    <string name="wave_play_selection">Loop this selection</string>
+</resources>

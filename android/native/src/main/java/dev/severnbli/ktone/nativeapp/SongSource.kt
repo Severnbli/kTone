@@ -1,7 +1,10 @@
 package dev.severnbli.ktone.nativeapp
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -40,7 +43,7 @@ internal fun SongSource(state: AudioUiState, controller: AudioController) {
     }
     val song = state.song
     var editing by rememberSaveable(song?.uri?.toString()) { mutableStateOf(false) }
-    val idle = state.phase == AudioPhase.IDLE
+    val canChoose = state.phase == AudioPhase.IDLE || state.phase == AudioPhase.REFERENCE
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -48,13 +51,13 @@ internal fun SongSource(state: AudioUiState, controller: AudioController) {
     ) {
         if (song != null) {
             FilledTonalButton(
-                onClick = { editing = true }, enabled = idle,
+                onClick = { controller.stop(); editing = true }, enabled = canChoose,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("practice_edit_fragment"),
                 shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp),
             ) { Text(stringResource(R.string.edit_fragment)) }
         }
         TextButton(
-            onClick = { picker.launch(arrayOf("audio/*")) }, enabled = idle,
+            onClick = { picker.launch(arrayOf("audio/*")) }, enabled = canChoose,
             modifier = Modifier.heightIn(min = 48.dp).testTag("practice_pick_song"),
             contentPadding = PaddingValues(horizontal = 6.dp),
         ) {
@@ -62,9 +65,22 @@ internal fun SongSource(state: AudioUiState, controller: AudioController) {
             Spacer(Modifier.width(8.dp))
             Text(stringResource(if (song == null) R.string.choose_song else R.string.replace_song))
         }
+        TextButton(
+            onClick = {
+                val openCatalog = Intent(Intent.ACTION_VIEW, Uri.parse("https://x-minus.pro/"))
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                try {
+                    context.startActivity(openCatalog)
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, R.string.no_catalog_browser, Toast.LENGTH_LONG).show()
+                }
+            },
+            enabled = canChoose, modifier = Modifier.testTag("practice_open_xminus"),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+        ) { Text(stringResource(R.string.open_xminus)) }
         if (song != null) {
             TextButton(
-                onClick = controller::useBuiltIn, enabled = idle,
+                onClick = controller::useBuiltIn, enabled = canChoose,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("practice_builtin"),
                 contentPadding = PaddingValues(horizontal = 6.dp),
             ) { Text(stringResource(R.string.use_exercise)) }

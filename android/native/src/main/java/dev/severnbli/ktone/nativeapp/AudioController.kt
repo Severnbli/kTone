@@ -1,7 +1,9 @@
 package dev.severnbli.ktone.nativeapp
 
 import android.app.Application
+import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -30,8 +32,12 @@ data class AudioUiState(
     val playingHistoryId: String? = null,
     val error: AudioFailure? = null,
     val song: SongInfo? = null,
+    val waveform: FloatArray? = null,
+    val waveformFailed: Boolean = false,
     val startMs: Long = 0,
     val endMs: Long = PhraseExercise.DURATION_MS,
+    val pendingStartMs: Long? = null,
+    val pendingEndMs: Long? = null,
     val referencePoints: List<PitchPoint> = emptyList(),
     val semitones: Int = 0,
     val pendingSemitones: Int? = null,
@@ -51,6 +57,10 @@ class AudioController(application: Application) : AndroidViewModel(application) 
 
     private val main = Handler(Looper.getMainLooper())
     private val jobs = AudioJobs({ action -> main.post { action() } })
+    private val waveformJobs = AudioJobs({ action -> main.post { action() } })
+    private var waveformActive = true
+    private var pendingWaveform: SongInfo? = null
+    private var archivedSourceToCheck: OriginalFragment? = null
     private val archive = PracticeHistory(main) { HistoryStore(File(application.noBackupFilesDir, "practice-history")) }
     val history: HistoryUiState get() = archive.state
     private val recordings = mutableMapOf<Int, TakeBuffer>()
@@ -90,35 +100,104 @@ class AudioController(application: Application) : AndroidViewModel(application) 
     }
 
     fun importSong(context: Context, uri: Uri) {
-        if (state.song?.uri == uri) {
-            stop()
-            return
+        // A saved exercise may need its full source again after the temporary picker grant expires.
+        if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: SecurityException) {
+                // Some providers grant access only for this session.
+            }
         }
         val app = context.applicationContext
+        val previous = originalFragment?.takeIf { it.song.uri == uri }
         begin(AudioPhase.LOADING, AudioFailure.SONG) { job ->
             val song = SongDecoder.inspect(app, uri)
+            if (previous != null && matchesSource(app, previous, song, job)) {
+                job.publish {
+                    resetWaveform()
+                    requestWaveform()
+                }
+                return@begin
+            }
             val bounds = PhraseExercise.segment(song.durationMs, 0, PhraseExercise.DEFAULT_SEGMENT_MS)
-            loadSegment(job, app, song, bounds, 0)
+            loadSegment(job, app, song, bounds, 0, onReady = { resetWaveform() })
         }
     }
 
-    fun selectSegment(context: Context, startMs: Long, endMs: Long) {
+    fun selectSegment(context: Context, startMs: Long, endMs: Long) =
+        changeSegment(context, startMs, endMs, loop = false)
+
+    fun loopSegment(context: Context, startMs: Long, endMs: Long) {
+        if (history.open || state.phase !in listOf(AudioPhase.IDLE, AudioPhase.REFERENCE, AudioPhase.REPLAY) &&
+            state.pendingStartMs == null) return
+        changeSegment(context, startMs, endMs, loop = true)
+    }
+
+    private fun changeSegment(context: Context, startMs: Long, endMs: Long, loop: Boolean) {
         val song = state.song ?: return
         val bounds = PhraseExercise.segment(song.durationMs, startMs, endMs)
         if (bounds.startMs == state.startMs && bounds.endMs == state.endMs) {
-            stop()
+            if (loop) playReference(loop = true) else stop()
             return
         }
         val app = context.applicationContext
         val semitones = state.semitones
-        begin(AudioPhase.LOADING, AudioFailure.SONG) { job -> loadSegment(job, app, song, bounds, semitones) }
+        val archived = archivedSourceToCheck
+        begin(AudioPhase.LOADING, AudioFailure.SONG, loop = loop, pendingSegment = bounds.takeIf { loop }) { job ->
+            if (archived != null) check(matchesSource(app, archived, SongDecoder.inspect(app, song.uri), job))
+            loadSegment(job, app, song, bounds, semitones, loop)
+        }
     }
 
-    private fun loadSegment(job: AudioJobs.Job, context: Context, song: SongInfo, bounds: SegmentBounds, semitones: Int) {
+    private fun loadSegment(job: AudioJobs.Job, context: Context, song: SongInfo, bounds: SegmentBounds,
+        semitones: Int, loop: Boolean = false, onReady: () -> Unit = {}) {
         if (!job.active()) return
         val clip = SongDecoder.decode(context, song, bounds.startMs, bounds.endMs, job::active)
         val points = analyze(job, clip.samples, clip.sampleRate)
-        renderReference(job, OriginalFragment(song, bounds, clip, points), semitones, resumeLoop = false)
+        renderReference(job, OriginalFragment(song, bounds, clip, points), semitones, resumeLoop = loop, onReady = onReady)
+    }
+
+    private fun matchesSource(context: Context, saved: OriginalFragment, actual: SongInfo, job: AudioJobs.Job): Boolean {
+        if (actual.durationMs != saved.song.durationMs) return false
+        val clip = SongDecoder.decode(context, actual, saved.bounds.startMs, saved.bounds.endMs, job::active)
+        return clip.sampleRate == saved.audio.sampleRate && clip.samples.contentEquals(saved.audio.samples)
+    }
+
+    fun setWaveformActive(active: Boolean) {
+        waveformActive = active
+        if (active) requestWaveform() else cancelWaveform()
+    }
+
+    private fun cancelWaveform() {
+        waveformJobs.cancel()
+        pendingWaveform = null
+    }
+
+    private fun resetWaveform(verifySource: OriginalFragment? = null) {
+        cancelWaveform()
+        archivedSourceToCheck = verifySource
+        state = state.copy(waveform = null, waveformFailed = false)
+    }
+
+    private fun requestWaveform() {
+        val song = state.song ?: return
+        if (!waveformActive || state.waveform != null || state.waveformFailed || pendingWaveform == song) return
+        pendingWaveform = song
+        val archived = archivedSourceToCheck
+        waveformJobs.run { job ->
+            val peaks = try {
+                val app = getApplication<Application>()
+                if (archived != null) check(matchesSource(app, archived, SongDecoder.inspect(app, song.uri), job))
+                SongDecoder.waveform(app, song, job::active)
+            } catch (_: Exception) {
+                null
+            }
+            job.publish {
+                pendingWaveform = null
+                if (peaks != null) archivedSourceToCheck = null
+                state = state.copy(waveform = peaks, waveformFailed = peaks == null)
+            }
+        }
     }
 
     fun setTranspose(semitones: Int) {
@@ -160,6 +239,7 @@ class AudioController(application: Application) : AndroidViewModel(application) 
                 endMs = source?.bounds?.endMs ?: PhraseExercise.DURATION_MS, referencePoints = shifted,
                 semitones = semitones, takes = emptyList())
             onReady()
+            requestWaveform()
             if (resumeLoop) playReference(loop = true)
         }
     }
@@ -281,12 +361,19 @@ class AudioController(application: Application) : AndroidViewModel(application) 
                 current.semitones == ref.semitones && current.originalClip?.sampleRate == ref.originalClip?.sampleRate &&
                 current.originalClip?.samples.contentEquals(ref.originalClip?.samples)
             if (same) {
-                job.publish { archive.close() }
+                job.publish {
+                    resetWaveform(originalFragment)
+                    requestWaveform()
+                    archive.close()
+                }
             } else {
                 val source = ref.song?.let {
                     OriginalFragment(it, SegmentBounds(ref.startMs, ref.endMs), requireNotNull(ref.originalClip), ref.originalPoints)
                 }
-                renderReference(job, source, ref.semitones, resumeLoop = false, onReady = archive::close)
+                renderReference(job, source, ref.semitones, resumeLoop = false) {
+                    resetWaveform(source)
+                    archive.close()
+                }
             }
         }
     }
@@ -310,12 +397,14 @@ class AudioController(application: Application) : AndroidViewModel(application) 
         take: Int? = null,
         loop: Boolean = false,
         pendingSemitones: Int? = null,
+        pendingSegment: SegmentBounds? = null,
         historyId: String? = null,
         onError: (() -> Unit)? = null,
         work: (AudioJobs.Job) -> Unit,
     ) {
         if (jobs.closed) return
-        state = idleState().copy(phase = phase, playingTake = take, playingHistoryId = historyId, isLooping = loop, pendingSemitones = pendingSemitones)
+        state = idleState().copy(phase = phase, playingTake = take, playingHistoryId = historyId, isLooping = loop,
+            pendingSemitones = pendingSemitones, pendingStartMs = pendingSegment?.startMs, pendingEndMs = pendingSegment?.endMs)
         jobs.run { job ->
             val error = try {
                 work(job)
@@ -333,7 +422,8 @@ class AudioController(application: Application) : AndroidViewModel(application) 
     }
 
     private fun idleState() = state.copy(phase = AudioPhase.IDLE, playingTake = null, playingHistoryId = null, progressSeconds = 0f,
-        reading = null, trace = emptyList(), error = null, isLooping = false, pendingSemitones = null)
+        reading = null, trace = emptyList(), error = null, isLooping = false, pendingSemitones = null,
+        pendingStartMs = null, pendingEndMs = null)
 
     fun stop() {
         jobs.cancel()
@@ -342,6 +432,8 @@ class AudioController(application: Application) : AndroidViewModel(application) 
 
     fun clearPractice() {
         jobs.cancel()
+        cancelWaveform()
+        archivedSourceToCheck = null
         archive.close()
         originalFragment = null
         songClip = null
@@ -357,6 +449,7 @@ class AudioController(application: Application) : AndroidViewModel(application) 
     override fun onCleared() {
         clearPractice()
         jobs.close()
+        waveformJobs.close()
         archive.dispose()
     }
 }

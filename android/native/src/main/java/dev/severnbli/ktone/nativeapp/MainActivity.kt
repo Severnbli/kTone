@@ -44,7 +44,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        audio.setWaveformActive(true)
+    }
+
     override fun onStop() {
+        if (!isChangingConfigurations) audio.setWaveformActive(false)
         pendingCapture = null
         // A rotation can keep preparing the selected file. Only the new activity presents the result.
         if (!isChangingConfigurations || audio.state.phase != AudioPhase.LOADING) audio.stop()

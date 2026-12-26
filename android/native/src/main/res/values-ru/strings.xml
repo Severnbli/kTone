@@ -23,7 +23,9 @@
     <string name="live_pitch_duration">За 6 секунд</string>
     <string name="builtin_exercise">Упражнение из четырёх нот</string>
     <string name="selected_range">%1$s – %2$s из %3$s</string>
-    <string name="edit_fragment">Выделить фрагмент</string>
+    <string name="edit_fragment">Ввести время</string>
+    <string name="open_xminus">Открыть X-Minus</string>
+    <string name="no_catalog_browser">Для открытия X-Minus нужен браузер.</string>
     <string name="choose_song">Выбрать песню с телефона</string>
     <string name="replace_song">Другая песня</string>
     <string name="use_exercise">К упражнению</string>

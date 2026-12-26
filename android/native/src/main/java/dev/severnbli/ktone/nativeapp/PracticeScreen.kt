@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringArrayResource
@@ -27,7 +28,25 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun PracticeScreen(state: AudioUiState, controller: AudioController) {
     val colors = MaterialTheme.colorScheme
-    PracticeChart(state)
+    val song = state.song
+    if (song == null) {
+        PracticeChart(state)
+    } else {
+        val context = LocalContext.current
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(song.name, Modifier.testTag("practice_song_name").semantics { heading() },
+                style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+            WaveformEditor(
+                song = song, peaks = state.waveform, failed = state.waveformFailed,
+                bounds = SegmentBounds(state.pendingStartMs ?: state.startMs, state.pendingEndMs ?: state.endMs),
+                enabled = state.phase == AudioPhase.IDLE || state.phase == AudioPhase.REFERENCE ||
+                    state.pendingStartMs != null,
+                playheadMs = if (state.phase == AudioPhase.REFERENCE)
+                    state.startMs + (state.progressSeconds * 1000).toLong() else null,
+                onLoop = { controller.loopSegment(context, it.startMs, it.endMs) },
+            )
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth >= 680.dp * LocalDensity.current.fontScale) {
             Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
@@ -42,6 +61,7 @@ internal fun PracticeScreen(state: AudioUiState, controller: AudioController) {
             }
         }
     }
+    if (song != null) PracticeChart(state)
     if (state.takes.isEmpty()) {
         if (state.song == null) {
             Text(stringResource(R.string.phrase_instruction), style = MaterialTheme.typography.bodyMedium,
@@ -147,7 +167,7 @@ internal fun PracticeActions(state: AudioUiState, controller: AudioController, r
     val loop: @Composable (Modifier) -> Unit = { modifier ->
         OutlinedButton(
             onClick = { if (state.isLooping) controller.stop() else controller.playReference(loop = true) },
-            enabled = idle || referencePlaying,
+            enabled = idle || referencePlaying || state.isLooping,
             modifier = modifier.heightIn(min = 48.dp).testTag("practice_loop"),
             shape = RoundedCornerShape(14.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
         ) {
@@ -231,16 +251,12 @@ private fun PracticeChart(state: AudioUiState) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text(song?.name ?: stringResource(R.string.builtin_exercise),
-                        Modifier.weight(1f).testTag("practice_song_name").semantics { heading() },
+                    Text(if (song == null) stringResource(R.string.builtin_exercise) else title,
+                        Modifier.weight(1f).then(if (song == null) Modifier.testTag("practice_song_name") else Modifier)
+                            .semantics { heading() },
                         style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
                     Text(stringResource(R.string.phrase_time, state.durationSeconds), color = colors.primary,
                         style = MaterialTheme.typography.labelLarge, fontFamily = FontFamily.Monospace)
-                }
-                if (song != null) {
-                    Text(stringResource(R.string.selected_range, timestamp(state.startMs), timestamp(state.endMs),
-                        timestamp(song.durationMs)), Modifier.testTag("practice_selected_range"),
-                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
                 PitchChart(
                     traces = referenceTrace + traces, start = 0f, end = state.durationSeconds,

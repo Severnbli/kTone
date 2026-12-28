@@ -1,4 +1,5 @@
 import { Uint8ArrayReader, ZipReader, type FileEntry } from '@zip.js/zip.js';
+import { importMuseScore } from './museScore';
 import { importMusicXml } from './musicxml';
 import { children, parseXml } from './xml';
 
@@ -66,7 +67,10 @@ export async function importMxl(bytes: Uint8Array) {
       throw new Error('Missing or oversized MXL manifest');
     const container = parseXml(await readEntry(manifest));
     const roots = children(container, 'rootfiles')[0];
-    const file = roots && children(roots, 'rootfile')[0];
+    const candidates = roots ? children(roots, 'rootfile') : [];
+    const native = candidates.filter((item) => item.attributes['full-path']?.endsWith('.mscx'));
+    if (native.length > 1) throw new Error('Ambiguous MuseScore archive');
+    const file = native[0] ?? candidates[0];
     const path = file?.attributes['full-path'];
     const type = file?.attributes['media-type'];
     const score = path && files.get(path);
@@ -74,11 +78,12 @@ export async function importMxl(bytes: Uint8Array) {
       container.name !== 'container' ||
       !score ||
       path === manifestPath ||
-      (type && type !== 'application/vnd.recordare.musicxml+xml')
+      (!native.length && type && type !== 'application/vnd.recordare.musicxml+xml')
     ) {
       throw new Error('Invalid MXL score reference');
     }
-    return importMusicXml(await readEntry(score));
+    const bytes = await readEntry(score);
+    return native.length ? importMuseScore(bytes) : importMusicXml(bytes);
   } finally {
     await reader.close();
   }

@@ -19,7 +19,7 @@ test('imports a local score offline and reopens it after reload', async ({ page,
   await page.reload();
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await button('Партитуры').click();
-  const file = page.getByLabel('Импорт MusicXML / MXL / MIDI');
+  const file = page.getByLabel('Импорт MusicXML / MXL / MIDI / MuseScore');
   await expect(file).toBeEnabled();
   await file.setInputFiles('src/score/fixtures/entries.musicxml');
   await button('Сохранить').click();
@@ -37,7 +37,7 @@ test('plays the selected bar, follows the cursor and pauses with the microphone 
   await page.goto('/');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await button('Партитуры').click();
-  const file = page.getByLabel('Импорт MusicXML / MXL / MIDI');
+  const file = page.getByLabel('Импорт MusicXML / MXL / MIDI / MuseScore');
   await expect(file).toBeEnabled();
   await file.setInputFiles('src/score/fixtures/entries.musicxml');
   await button('Сохранить').click();
@@ -65,7 +65,7 @@ test('plays the selected bar, follows the cursor and pauses with the microphone 
 test('imports a MIDI file by signature and shows its part', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Партитуры' }).click();
-  const file = page.getByLabel('Импорт MusicXML / MXL / MIDI');
+  const file = page.getByLabel('Импорт MusicXML / MXL / MIDI / MuseScore');
   await expect(file).toBeEnabled();
   await file.setInputFiles({
     name: 'line.mid',

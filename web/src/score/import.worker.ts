@@ -1,4 +1,6 @@
-import { importMusicXml } from './musicxml';
+import { readMusicXml } from './musicxml';
+import { readMuseScore } from './museScore';
+import { parseXml } from './xml';
 import { importMidi } from './midi';
 import { importMxl } from './mxl';
 
@@ -10,9 +12,14 @@ self.onmessage = async (event: MessageEvent<ArrayBuffer>) => {
         ? importMidi(bytes)
         : bytes[0] === 80 && bytes[1] === 75
           ? await importMxl(bytes)
-          : importMusicXml(bytes);
+          : readScore(bytes);
     self.postMessage({ score });
   } catch (error) {
     self.postMessage({ error: error instanceof Error ? error.message : 'Score import failed' });
   }
 };
+
+function readScore(bytes: Uint8Array) {
+  const root = parseXml(bytes);
+  return root.name === 'museScore' ? readMuseScore(root) : readMusicXml(root);
+}

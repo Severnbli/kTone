@@ -19,8 +19,8 @@ it('imports, names, reopens and removes a local score', async () => {
   fireEvent.change(await screen.findByLabelText('Название'), { target: { value: 'Duet' } });
   click('Сохранить');
   await screen.findByText('Duet');
-  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'P2' } });
-  expect(screen.getByRole('combobox')).toHaveValue('P2');
+  fireEvent.change(screen.getByLabelText('Партия'), { target: { value: 'P2' } });
+  expect(screen.getByLabelText('Партия')).toHaveValue('P2');
   click('Тюнер');
   click('Партитуры');
   fireEvent.click(await screen.findByRole('button', { name: 'Duet' }));

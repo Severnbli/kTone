@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Practice } from './score/Practice';
 import { Library } from './score/ScoreLibrary';
 import type { Score } from './score/model';
 import { createAnalyzer } from './engine';
@@ -156,8 +157,8 @@ function Main({
     setDroneHz(hz);
   }, []);
   const [practice, setPractice] = useState<Score | null>(null);
+  const [session, setSession] = useState(0);
   const [library, setLibrary] = useState(false);
-  const [part, setPart] = useState('');
   const [sheet, setSheet] = useState<SheetId>(null);
   const closeSheet = useCallback(() => setSheet(null), []);
   // Status messages from child components are portalled into the toast area.
@@ -248,7 +249,7 @@ function Main({
         onOpen={(score) => {
           void engineRef.current?.stop();
           setPractice(score);
-          setPart(score.parts[0].id);
+          setSession((value) => value + 1);
           setLibrary(false);
         }}
       />
@@ -266,19 +267,16 @@ function Main({
             {t.scores}
           </button>
         </header>
-        <main className="practice">
-          <h2>{practice.title}</h2>
-          <label>
-            {t.part}{' '}
-            <select value={part} onChange={(event) => setPart(event.target.value)}>
-              {practice.parts.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </main>
+        <Practice
+          key={session}
+          score={practice}
+          settings={settings}
+          store={store}
+          listening={active}
+          starting={status === 'starting'}
+          toggleMic={() => void toggle()}
+          micError={errorKey ? t[errorKey] : undefined}
+        />
         {librarySheet}
       </div>
     );

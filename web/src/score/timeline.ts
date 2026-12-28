@@ -65,7 +65,7 @@ export function beats(score: Score, track: Timeline, part: string) {
       const time = track.seconds(bar.tick + tick);
       const interval = track.seconds(bar.tick + tick + step) - time;
       result.push({ time, accent: beat % meter.beats === 0, interval, count: meter.beats });
-      if (result.length > 100000) throw new Error('Too many beats');
+      if (result.length > 100000) return [];
       tick = Math.min(tick + step, changes[0]?.onset ?? Infinity);
       beat++;
     }

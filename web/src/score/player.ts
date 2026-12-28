@@ -109,10 +109,11 @@ export class Player {
     this.running = false;
     this.output.cancel();
   }
-  configure(config: Playback, position = this.position) {
+  configure(config: Playback, position = this.position, grid = this.grid) {
     const resume = this.running;
     this.pause();
     this.config = config;
+    this.grid = grid;
     this.offset = position >= config.from && position <= config.to ? position : config.from;
     if (resume) this.play(this.offset, false);
   }

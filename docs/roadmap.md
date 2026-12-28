@@ -2,22 +2,24 @@
 
 ## Implementation progress
 
-Use this file across sessions. Start from the latest `origin/dev` and check open
-PRs before creating a branch. Update this table as part of each milestone PR.
-Confirm merge status on GitHub since the PR itself records the pre-merge state.
+Use this file across sessions. The active worktree is `../ktone-practice` on
+`feat/score-practice`. Update this table as part of each milestone PR. Use
+the recorded commit IDs to resume work when a prerequisite is still open.
 See [decisions](decisions.md) for commands, results and limitations.
 
 | Milestone | State | Evidence and remaining work |
 |---|---|---|
 | M0 | PR [#26](https://github.com/Severnbli/kTone/pull/26) | Baseline verified at `3eed925`. Rust, 424 web tests, Playwright, Android tests and APK build passed. |
 | M1 | PR [#27](https://github.com/Severnbli/kTone/pull/27) | `f27d70f`, `a7e5f4e`, `e34e91d` cover score timing, MusicXML and MXL. 435 web tests, lint, build and Chromium worker smoke test passed. |
-| M2 | In progress | Next step is the bounded IndexedDB library. Then connect the practice screen, notation and transport. Verify the production worker and offline use. |
+| M2 | In progress | `ab1b03a` adds IndexedDB storage (100 scores, 50 MiB). Lint, 438 web tests and build passed. Next connect the practice screen, notation and transport. Verify the production worker and offline use. |
 | M3–M4 | Pending | Solo scoring, reports, additional formats and mobile verification. |
 | M5–M7 | Pending | Party work requires the Phase 1 gate. |
 | M8–M9 | Pending | Isolation work requires the Phase 2 gate. |
 
-Delivery instruction from 2026-12-28. Open one PR per milestone into `dev` and
-merge after successful checks. Use the original roadmap below for feature scope.
+Delivery instruction from 2026-12-28. Open one PR per milestone into `dev`
+after local checks, even if an earlier PR is still open. List dependencies
+and the new commit range. The owner handles merges. Do not monitor PRs or CI.
+Use the original roadmap below for feature scope.
 
 ## Implementation roadmap for a coding agent
 

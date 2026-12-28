@@ -6,12 +6,14 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.AssetFileDescriptor;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowInsets;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -28,6 +30,8 @@ import java.util.Collections;
 
 public final class MainActivity extends Activity {
     private static final int REQUEST_MICROPHONE = 1;
+    private static final int REQUEST_SCORE = 2;
+    private ValueCallback<Uri[]> pendingScore;
     private FrameLayout container;
     private WebView tuner;
     private PermissionRequest pendingMicrophone;
@@ -82,6 +86,10 @@ public final class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        if (tuner != null) {
+            tuner.onResume();
+            return;
+        }
         tuner = new WebView(this);
         WebSettings settings = tuner.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -105,10 +113,60 @@ public final class MainActivity extends Activity {
             pendingMicrophone.deny();
             pendingMicrophone = null;
         }
+        // The score sheet stops capture before opening the system picker.
+        // Keep its file input alive only for the pending selection.
+        if (pendingScore != null && !isFinishing() && !isChangingConfigurations()) {
+            tuner.onPause();
+            super.onStop();
+            return;
+        }
+        destroyTuner();
+        super.onStop();
+    }
+
+    private void destroyTuner() {
+        if (pendingScore != null) {
+            pendingScore.onReceiveValue(null);
+            pendingScore = null;
+        }
+        if (tuner == null) return;
         container.removeView(tuner);
         tuner.destroy();
         tuner = null;
-        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        destroyTuner();
+        super.onDestroy();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_SCORE || pendingScore == null) return;
+        ValueCallback<Uri[]> callback = pendingScore;
+        Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
+        new Thread(() -> {
+            boolean valid = validScore(uri);
+            runOnUiThread(() -> {
+                if (pendingScore != callback) return;
+                pendingScore = null;
+                callback.onReceiveValue(valid ? new Uri[] {uri} : null);
+            });
+        }, "score-size-check").start();
+    }
+
+    private boolean validScore(Uri uri) {
+        if (uri == null || !"content".equals(uri.getScheme()) || uri.getAuthority() == null
+                || getPackageName().equals(uri.getAuthority())) return false;
+        try (AssetFileDescriptor file = getContentResolver().openAssetFileDescriptor(uri, "r")) {
+            if (file == null) return false;
+            long length = file.getLength();
+            return BundledSite.validScoreLength(length);
+        } catch (IOException | SecurityException | IllegalArgumentException exception) {
+            return false;
+        }
     }
 
     private static boolean isLocal(Uri uri) {
@@ -154,8 +212,31 @@ public final class MainActivity extends Activity {
 
     private final class MicrophoneClient extends WebChromeClient {
         @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                FileChooserParams params) {
+            if (view != tuner || !BundledSite.HOME.equals(view.getUrl()) || pendingScore != null
+                    || params.getMode() != FileChooserParams.MODE_OPEN || params.isCaptureEnabled()) {
+                callback.onReceiveValue(null);
+                return true;
+            }
+            pendingScore = callback;
+            Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*")
+                    .putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try {
+                startActivityForResult(picker, REQUEST_SCORE);
+            } catch (ActivityNotFoundException | SecurityException exception) {
+                pendingScore = null;
+                callback.onReceiveValue(null);
+            }
+            return true;
+        }
+
+        @Override
         public void onPermissionRequest(PermissionRequest request) {
-            if (tuner == null || tuner.getWebChromeClient() != this || isFinishing()
+            if (pendingScore != null || tuner == null || tuner.getWebChromeClient() != this || isFinishing()
                     || !isLocal(request.getOrigin()) || permissionDialogOpen
                     || !Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
                 request.deny();

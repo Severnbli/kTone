@@ -243,6 +243,15 @@ function Main({
   const keyName = keyLabel(key, lang);
   const clefName = t[CLEF_LABEL_KEY[clef]];
 
+  function openLibrary() {
+    if (isAndroidApp()) void engineRef.current?.stop();
+    setLibrary(true);
+  }
+
+  const onPlayback = useCallback((running: boolean) => {
+    wakeLockRef.current?.set('practice', running);
+  }, []);
+
   const librarySheet = (
     <Sheet open={library} onClose={() => setLibrary(false)} title={t.scores} placement="side">
       <Library
@@ -260,16 +269,23 @@ function Main({
     return (
       <div className="app">
         <header className="topbar">
-          <button className="btn" onClick={() => setPractice(null)}>
+          <button
+            className="btn"
+            onClick={() => {
+              void engineRef.current?.stop();
+              setPractice(null);
+            }}
+          >
             {t.tuner}
           </button>
-          <button className="btn" onClick={() => setLibrary(true)}>
+          <button className="btn" onClick={openLibrary}>
             {t.scores}
           </button>
         </header>
         <Practice
           key={session}
           score={practice}
+          onPlayback={onPlayback}
           settings={settings}
           store={store}
           listening={active}
@@ -322,12 +338,7 @@ function Main({
             <span className="chip-text chip-clef-name">{clefName}</span>
           </button>
         </div>
-        <button
-          className="icon-btn"
-          aria-label={t.scores}
-          title={t.scores}
-          onClick={() => setLibrary(true)}
-        >
+        <button className="icon-btn" aria-label={t.scores} title={t.scores} onClick={openLibrary}>
           <svg
             width="22"
             height="22"

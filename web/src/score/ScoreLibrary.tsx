@@ -82,7 +82,7 @@ export function Library({ onOpen }: { onOpen: (score: Score) => void }) {
             {t.importScore}
             <input
               type="file"
-              accept=".musicxml,.xml,.mxl"
+              accept=".musicxml,.xml,.mxl,.mid,.midi"
               disabled={busy}
               onChange={(event) => {
                 const file = event.target.files?.[0];

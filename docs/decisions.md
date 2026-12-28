@@ -1,5 +1,23 @@
 # Decision log
 
+## 2026-12-28 – MusicXML import (M1)
+
+Use saxes 6.0.0 for XML and zip.js 2.30.0 for MXL. Both run in the same disposable
+worker. ZIP metadata is checked before reading the manifest and its first score
+entry. A bounded sink checks actual bytes. This keeps unrelated attachments out
+of memory and avoids relying solely on declared expansion sizes.
+
+The version 1 model uses 10,080 ticks per quarter. Reject inexact durations.
+Compile simple repeats and ties into a separate timeline with written IDs.
+The importer handles UTF-8 partwise scores with aligned measures. It rejects
+timewise scores, nested repeats, endings, navigation, tuplets, grace notes and
+transposing instruments. The UI and persistent library are still pending.
+
+Docker Compose dev commands pnpm -C web lint, test and build passed (435 tests).
+A Chromium smoke test with Vite loaded the worker and decoded both parts of
+entries.musicxml. MXL equivalence and malformed archives were tested in Vitest.
+The production worker bundle and device performance remain unverified.
+
 ## 2026-12-28 – Rehearsal architecture and verification (M0)
 
 Start from dev at 3eed9257d5bf31db1ed2d675276b3726bbddea1c. Keep the tuner entry point

@@ -69,6 +69,17 @@ export class Player {
   private beatLength = 0;
   private config: Playback;
   running = false;
+  private revision = 0;
+  observation() {
+    if (!this.running) return null;
+    const elapsed = this.output.now() - this.start;
+    if (elapsed < 0) return null;
+    const { from, to, loop, speed } = this.config;
+    const time = this.offset + elapsed * speed;
+    if (!loop && time >= to) return null;
+    const cycle = loop ? Math.floor((time - from) / (to - from)) : 0;
+    return { revision: this.revision, cycle, time: time - cycle * (to - from) };
+  }
   constructor(
     private output: Output,
     private track: Timeline,
@@ -101,6 +112,7 @@ export class Player {
     this.beatLength = beat.interval / speed;
     this.scheduled = this.output.now() + 0.02;
     this.start = this.scheduled + this.count * this.beatLength;
+    this.revision++;
     this.running = true;
     this.pump();
   }

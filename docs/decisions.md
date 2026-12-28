@@ -1,5 +1,12 @@
 # Decision log
 
+## 2026-12-28 – Solo feedback and local reports (M3)
+
+- **Decision:** sample the playback clock when a microphone frame arrives. Ignore count-in and stopped transport. Start a new take on seek, loop wrap, pause, input interruption or configuration change. Keep the latest take in memory until leaving practice. Export JSON or delete it locally. This avoids persistent performance history and unbounded loop storage.
+- **Scoring:** use the compiled, transposed monophonic line. Flag overlapping pitches. Compare the ready vibrato center against target frequency at the configured A4. Require clarity ≥ 0.8. Report time within the yellow tolerance divided by judged time, voiced and observed fractions of note duration, and signed mean cents. JSON stores seconds and the integral of cents over judged seconds. No composite score. A silent note needs at least 80% observed coverage to count as missed. Ignore gaps over 100 ms.
+- **Timing:** use stable pitch changes and new voiced runs as detected attacks. The default ±120 ms window is adjustable. Sustained repetitions may lack a distinct attack. No input latency compensation. The analyzer can return null for both silence and weak signals. Use silent playback or headphones to limit accompaniment leakage. Short notes may lack a ready center. Device latency and physical microphone behavior remain unmeasured.
+- **Checks:** `docker compose run --rm dev pnpm -C web lint`, `test` (448 passed), `build` and `docker compose run --rm e2e` (35 passed). Chromium exercised the report with a fake microphone at 360×640.
+
 ## 2026-12-28 – Local rehearsal and fixed transport (M2)
 
 Keep validated scores in IndexedDB (100 scores, 50 MiB). Import and reopen

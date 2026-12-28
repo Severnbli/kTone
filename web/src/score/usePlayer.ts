@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { resumeContext } from '../audio/lifecycle';
 import { Player, Synth, type Playback } from './player';
 import type { Timeline, beats } from './timeline';
@@ -92,5 +92,6 @@ export function usePlayer(track: Timeline, grid: ReturnType<typeof beats>, confi
       sync(player);
     } else setPosition(time);
   }
-  return { position, running, countdown, error, starting, toggle, seek };
+  const observe = useCallback(() => session.current?.player.observation(), []);
+  return { observe, position, running, countdown, error, starting, toggle, seek };
 }

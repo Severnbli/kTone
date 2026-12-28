@@ -10,7 +10,7 @@ See [decisions](decisions.md) for commands, results and limitations.
 | Milestone | State | Evidence and remaining work |
 |---|---|---|
 | M0 | PR [#26](https://github.com/Severnbli/kTone/pull/26) | Baseline verified at `3eed925`. Rust, 424 web tests, Playwright, Android tests and APK build passed. |
-| M1 | Implemented locally | `f27d70f`, `a7e5f4e`, `e34e91d` cover score timing, MusicXML and MXL. 435 web tests, lint, build and Chromium worker smoke test passed. |
+| M1 | PR [#27](https://github.com/Severnbli/kTone/pull/27) | `f27d70f`, `a7e5f4e`, `e34e91d` cover score timing, MusicXML and MXL. 435 web tests, lint, build and Chromium worker smoke test passed. |
 | M2 | In progress | Next step is the bounded IndexedDB library. Then connect the practice screen, notation and transport. Verify the production worker and offline use. |
 | M3–M4 | Pending | Solo scoring, reports, additional formats and mobile verification. |
 | M5–M7 | Pending | Party work requires the Phase 1 gate. |

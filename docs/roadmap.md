@@ -11,14 +11,17 @@ See [decisions](decisions.md) for commands, results and limitations.
 |---|---|---|
 | M0 | PR [#26](https://github.com/Severnbli/kTone/pull/26) | Baseline verified at `3eed925`. Rust, 424 web tests, Playwright, Android tests and APK build passed. |
 | M1 | PR [#27](https://github.com/Severnbli/kTone/pull/27) | `f27d70f`, `a7e5f4e`, `e34e91d` cover score timing, MusicXML and MXL. 435 web tests, lint, build and Chromium worker smoke test passed. |
-| M2 | Draft [#28](https://github.com/Severnbli/kTone/pull/28) | `ab1b03a` adds IndexedDB storage (100 scores, 50 MiB). Lint, 438 web tests and build passed. Next connect the practice screen, notation and transport. Verify the production worker and offline use. |
+| M2 | Draft [#28](https://github.com/Severnbli/kTone/pull/28) | `ab1b03a` adds IndexedDB storage (100 scores, 50 MiB). Lint, 438 web tests and build passed. `ac073d2` connects the library and part picker. Chromium verified offline import and reopening. `083f1c0` adds the audio clock and scheduler. Next connect the controls, notation and live readout. |
 | M3–M4 | Pending | Solo scoring, reports, additional formats and mobile verification. |
 | M5–M7 | Pending | Party work requires the Phase 1 gate. |
 | M8–M9 | Pending | Isolation work requires the Phase 2 gate. |
 
-Delivery instruction from 2026-12-28. Open one PR per milestone into `dev`
-after local checks, even if an earlier PR is still open. List dependencies
-and the new commit range. The owner handles merges. Do not monitor PRs or CI.
+Delivery rule confirmed on 2026-12-28. For every milestone (M0–M9), run the
+local checks, push its feature branch and open a separate PR targeting `dev`.
+Use the existing draft for a milestone already in progress. List dependencies,
+the new commit range and local results. Continue even if earlier PRs are open.
+Do not watch, poll or wait for GitHub Actions workflows, CI checks or PR status.
+The owner handles merges.
 Use the original roadmap below for feature scope.
 
 ## Implementation roadmap for a coding agent

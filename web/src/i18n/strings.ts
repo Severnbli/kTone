@@ -4,6 +4,16 @@
 export type Lang = 'ru' | 'en';
 
 export const ru = {
+  scores: 'Партитуры',
+  tuner: 'Тюнер',
+  importScore: 'Импорт MusicXML / MXL',
+  scoreName: 'Название',
+  saveScore: 'Сохранить',
+  deleteScore: 'Удалить',
+  cancel: 'Отмена',
+  importFailed: 'Не удалось открыть файл',
+  libraryFailed: 'Не удалось обновить библиотеку. Проверьте доступное место.',
+  part: 'Партия',
   appTitle: 'kTone',
   tagline: 'Умный тюнер для вокалистов',
   start: 'Начать',
@@ -135,6 +145,16 @@ export const ru = {
 export type Strings = { [K in keyof typeof ru]: string };
 
 export const en: Strings = {
+  scores: 'Scores',
+  tuner: 'Tuner',
+  importScore: 'Import MusicXML / MXL',
+  scoreName: 'Name',
+  saveScore: 'Save',
+  deleteScore: 'Delete',
+  cancel: 'Cancel',
+  importFailed: 'Could not open file',
+  libraryFailed: 'Could not update the library. Check available storage.',
+  part: 'Part',
   appTitle: 'kTone',
   tagline: 'Smart pitch detector for singers',
   start: 'Start',

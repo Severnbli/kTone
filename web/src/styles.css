@@ -1937,3 +1937,46 @@ input[type='number'] {
   pointer-events: none;
   opacity: 0.9;
 }
+
+.practice,
+.score-library {
+  overflow-wrap: anywhere;
+}
+.practice {
+  margin: 0 auto;
+  width: min(100%, 1200px);
+  padding: var(--gutter);
+  overflow: auto;
+}
+.score-library input,
+.practice select {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  margin: 8px 0;
+  background: var(--surface-2);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+}
+.score-library > div,
+.score-library form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.score-library label {
+  width: 100%;
+}
+.score-library .btn:first-child {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+}
+@media (max-width: 359px) {
+  .topbar .brand {
+    display: none;
+  }
+}

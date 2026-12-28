@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Practice } from './score/Practice';
+import { Library } from './score/ScoreLibrary';
+import type { Score } from './score/model';
 import { createAnalyzer } from './engine';
 import type { AnalyzerFactory } from './engine/types';
 import type { MediaDevicesLike } from './audio/devices';
@@ -153,6 +156,9 @@ function Main({
     wakeLockRef.current?.set('drone', hz !== null);
     setDroneHz(hz);
   }, []);
+  const [practice, setPractice] = useState<Score | null>(null);
+  const [session, setSession] = useState(0);
+  const [library, setLibrary] = useState(false);
   const [sheet, setSheet] = useState<SheetId>(null);
   const closeSheet = useCallback(() => setSheet(null), []);
   // Status messages from child components are portalled into the toast area.
@@ -237,6 +243,44 @@ function Main({
   const keyName = keyLabel(key, lang);
   const clefName = t[CLEF_LABEL_KEY[clef]];
 
+  const librarySheet = (
+    <Sheet open={library} onClose={() => setLibrary(false)} title={t.scores} placement="side">
+      <Library
+        onOpen={(score) => {
+          void engineRef.current?.stop();
+          setPractice(score);
+          setSession((value) => value + 1);
+          setLibrary(false);
+        }}
+      />
+    </Sheet>
+  );
+
+  if (practice)
+    return (
+      <div className="app">
+        <header className="topbar">
+          <button className="btn" onClick={() => setPractice(null)}>
+            {t.tuner}
+          </button>
+          <button className="btn" onClick={() => setLibrary(true)}>
+            {t.scores}
+          </button>
+        </header>
+        <Practice
+          key={session}
+          score={practice}
+          settings={settings}
+          store={store}
+          listening={active}
+          starting={status === 'starting'}
+          toggleMic={() => void toggle()}
+          micError={errorKey ? t[errorKey] : undefined}
+        />
+        {librarySheet}
+      </div>
+    );
+
   return (
     <div className="app" data-active={active}>
       <header className="topbar">
@@ -278,6 +322,26 @@ function Main({
             <span className="chip-text chip-clef-name">{clefName}</span>
           </button>
         </div>
+        <button
+          className="icon-btn"
+          aria-label={t.scores}
+          title={t.scores}
+          onClick={() => setLibrary(true)}
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden="true"
+          >
+            <path d="M9 17V6L20 3V14M9 10L20 7" />
+            <ellipse cx="6" cy="17" rx="3" ry="2.5" />
+            <ellipse cx="17" cy="14" rx="3" ry="2.5" />
+          </svg>
+        </button>
         <a
           className="icon-btn icon-btn-quiet header-source"
           href={SOURCE_URL}
@@ -390,6 +454,7 @@ function Main({
         </div>
       </footer>
 
+      {librarySheet}
       <Sheet
         open={sheet === 'settings'}
         onClose={closeSheet}

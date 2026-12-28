@@ -1,5 +1,46 @@
 # Decision log
 
+## 2026-12-28 – Local rehearsal and fixed transport (M2)
+
+Keep validated scores in IndexedDB (100 scores, 50 MiB). Import and reopen
+from the tuner header. A selected vocal part is independent of the audible
+mix. The practice screen shows the current bar as timed note labels, rests
+and lyrics by voice, with a following cursor. Transposition changes the
+displayed pitch, playback and live gauge target. The gauge uses a single
+sounding note as target. Chords and rests fall back to the tuner readout.
+Use headphones for accompaniment. Scoring and leakage attribution belong to M3.
+
+OpenSheetMusicDisplay renders MusicXML using VexFlow. The npm registry lists
+version 3.0.0 under BSD-3-Clause with 2,631,657 unpacked bytes, a package
+measurement rather than a browser download size. See
+https://github.com/opensheetmusicdisplay/opensheetmusicdisplay and
+https://registry.npmjs.org/opensheetmusicdisplay/latest.
+Use the canonical model directly to avoid retaining and parsing original XML
+again. This supports a shared renderer for later formats. The current view
+shows one bar at a time and omits engraved staff notation. Dense passages
+can truncate labels.
+
+Integrate the tempo map once into score seconds, including ties and repeats.
+Use the AudioContext clock with 120 ms lookahead and a 25 ms pump. Cancel
+scheduled voices and rebuild on seek or control changes. Pause on hidden
+pages or suspended playback. A simple sine synthesizer uses up to 128
+simultaneous voices. Count-in is capped at 16 beats. Above 100,000 beats
+the metronome and count-in are unavailable. Silent mode keeps visual timing.
+
+Local Docker Compose checks passed with the real WASM build. Chromium
+cleared the HTTP cache, went offline, imported an original MusicXML fixture
+through the production worker and reopened it after reload. A second test
+checked octave shift, bar selection, silent playback, pause and fake mic
+input at 360 × 640. Physical devices and Android practice remain for M4.
+
+```sh
+docker compose run --rm dev pnpm -C web wasm
+docker compose run --rm dev pnpm -C web lint
+docker compose run --rm dev pnpm -C web test  # 443 passed
+docker compose run --rm dev pnpm -C web build
+docker compose run --rm e2e  # 35 passed
+```
+
 ## 2026-12-28 – MusicXML import (M1)
 
 Use saxes 6.0.0 for XML and zip.js 2.30.0 for MXL. Both run in the same disposable

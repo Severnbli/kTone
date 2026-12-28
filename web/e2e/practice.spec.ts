@@ -1,0 +1,63 @@
+import { expect, test } from '@playwright/test';
+
+import { fakeMicLaunchOptions } from './fakeMic';
+
+test.use({
+  launchOptions: fakeMicLaunchOptions('a440.wav'),
+  serviceWorkers: 'allow',
+  viewport: { width: 360, height: 640 },
+});
+
+test('imports a local score offline and reopens it after reload', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Network.clearBrowserCache');
+  await context.setOffline(true);
+  await page.reload();
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Партитуры').click();
+  const file = page.getByLabel('Импорт MusicXML / MXL');
+  await expect(file).toBeEnabled();
+  await file.setInputFiles('src/score/fixtures/entries.musicxml');
+  await button('Сохранить').click();
+  await expect(page.getByLabel('Партия')).toHaveValue('P1');
+  await page.reload();
+  await button('Партитуры').click();
+  await button('First entries').click();
+  await page.getByLabel('Партия').selectOption('P2');
+  await expect(page.getByLabel('Партия')).toHaveValue('P2');
+});
+
+test('plays the selected bar, follows the cursor and pauses with the microphone active', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Партитуры').click();
+  const file = page.getByLabel('Импорт MusicXML / MXL');
+  await expect(file).toBeEnabled();
+  await file.setInputFiles('src/score/fixtures/entries.musicxml');
+  await button('Сохранить').click();
+  await expect(page.getByText('фа♯¹')).toBeVisible();
+  await page.getByLabel('Полутоны').selectOption('12');
+  await expect(page.getByText('фа♯²')).toBeVisible();
+  await page.getByLabel('Повтор').check();
+  await page.getByLabel('С такта').selectOption({ value: '1' });
+  await expect(page.getByText('Такт 2')).toBeVisible();
+  await page.getByLabel('Без звука').check();
+  await button('Микрофон').click();
+  await expect(page.getByTestId('cents-gauge')).toBeVisible();
+  await expect(page.getByTestId('note-name')).toHaveText('ля');
+  await button('Воспроизвести').click();
+  const position = page.getByLabel('Позиция');
+  await expect.poll(async () => Number(await position.inputValue())).toBeGreaterThan(1.4);
+  await button('Пауза').click();
+  const value = await position.inputValue();
+  await expect(position).toHaveValue(value);
+  await expect(page.getByText('Такт 2')).toBeVisible();
+  await button('Тюнер').click();
+  await expect(page.getByTestId('start-stop')).toBeVisible();
+});

@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@zip.js/zip.js':
+        specifier: 2.30.0
+        version: 2.30.0
       react:
         specifier: 18.3.1
         version: 18.3.1
@@ -701,6 +704,10 @@ packages:
 
   '@vitest/utils@2.1.8':
     resolution: {integrity: sha512-dwSoui6djdwbfFmIgbIjX2ZhIoG7Ex/+xpxyiEgIGzjliY8xGkcpITKTlp6B4MgtGkF2ilvm97cPM96XZaAgcA==}
+
+  '@zip.js/zip.js@2.30.0':
+    resolution: {integrity: sha512-9I04kDx6TjbtD6NN0TmS9lz8DeyA7uoT7zOSSeXdbtShEpYVbXT9AT71CTN686RzI/t2gw5AXtCnM6h+pPMVkQ==}
+    engines: {bun: '>=0.7.0', deno: '>=1.0.0', node: '>=18.0.0'}
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -2213,6 +2220,8 @@ snapshots:
       '@vitest/pretty-format': 2.1.8
       loupe: 3.2.1
       tinyrainbow: 1.2.0
+
+  '@zip.js/zip.js@2.30.0': {}
 
   acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:

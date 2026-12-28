@@ -11,7 +11,7 @@ See [decisions](decisions.md) for commands, results and limitations.
 |---|---|---|
 | M0 | PR [#26](https://github.com/Severnbli/kTone/pull/26) | Baseline verified at `3eed925`. Rust, 424 web tests, Playwright, Android tests and APK build passed. |
 | M1 | PR [#27](https://github.com/Severnbli/kTone/pull/27) | `f27d70f`, `a7e5f4e`, `e34e91d` cover score timing, MusicXML and MXL. 435 web tests, lint, build and Chromium worker smoke test passed. |
-| M2 | Draft [#28](https://github.com/Severnbli/kTone/pull/28) | `ab1b03a` adds bounded storage, `ac073d2` connects offline import, `083f1c0` adds the audio scheduler and `328eb15` connects the practice screen. Lint, 443 web tests, build and 35 Playwright tests passed. Next M3 solo scoring and reports. |
+| M2 | PR [#28](https://github.com/Severnbli/kTone/pull/28) | `ab1b03a` adds bounded storage, `ac073d2` connects offline import, `083f1c0` adds the audio scheduler and `328eb15` connects the practice screen. Lint, 443 web tests, build and 35 Playwright tests passed. Next M3 solo scoring and reports. |
 | M3–M4 | Pending | Solo scoring, reports, additional formats and mobile verification. |
 | M5–M7 | Pending | Party work requires the Phase 1 gate. |
 | M8–M9 | Pending | Isolation work requires the Phase 2 gate. |

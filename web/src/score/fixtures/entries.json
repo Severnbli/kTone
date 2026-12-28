@@ -1,0 +1,35 @@
+{
+  "quarterBpm": 90,
+  "events": [
+    {
+      "part": "P1",
+      "midi": 66,
+      "onset": 0,
+      "duration": 1
+    },
+    {
+      "part": "P1",
+      "midi": 67,
+      "onset": 1,
+      "duration": 3
+    },
+    {
+      "part": "P2",
+      "midi": null,
+      "onset": 0,
+      "duration": 1
+    },
+    {
+      "part": "P2",
+      "midi": 50,
+      "onset": 1,
+      "duration": 1
+    },
+    {
+      "part": "P2",
+      "midi": 55,
+      "onset": 2,
+      "duration": 2
+    }
+  ]
+}

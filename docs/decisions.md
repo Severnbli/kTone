@@ -1,5 +1,53 @@
 # Decision log
 
+## 2026-12-28 – Rehearsal architecture and verification (M0)
+
+Start from dev at 3eed9257d5bf31db1ed2d675276b3726bbddea1c. Keep the tuner entry point
+and share the existing Web Audio capture, worklet and Rust/WASM pitch tracker.
+Analysis runs on the main thread. Import and decompression belong in a disposable
+worker with a five-second deadline so large files cannot stall the tuner. Use
+TypeScript for the first importer so the PWA and APK share the same implementation
+without a second WASM interface. Evaluate saxes (ISC) for streaming XML and zip.js
+(BSD-3-Clause) for bounded output against malformed inputs before adoption.
+Browser DOMParser is unavailable in workers.
+
+- M1–M4. Keep versioned written events and stable IDs in web/src/score. Compile
+  repeats and ties into one fixed-tempo timeline for notation, playback and scoring.
+  Store validated scores in IndexedDB independently of localStorage settings.
+  Ship MusicXML/MXL first, then controls, reports, MIDI and MuseScore. Require
+  offline PWA and APK practice before rooms. Android destroys its WebView on stop,
+  so persist progress and require explicit capture restart.
+- M5–M7. Add an optional self-hosted room service with bounded canonical scores,
+  transport commands and timestamped pitch summaries. Keep original files and raw
+  audio local. Require explicit trusted HTTPS/WSS endpoints for Android rooms.
+- M8–M9. Calibrate independent inputs and measure false attribution against MPM
+  before considering shared-clock DSP. Treat ambiguous frames as uncertain.
+
+The original entries fixture in web/src/score/fixtures uses quarter-note units,
+part order, null for rests and one event per tied chain. Python XML and JSON
+decoding confirmed all five events and 90 BPM. Extend this oracle across formats
+and add malformed input and resource-limit cases to Vitest. Keep the existing
+Rust, web and fake-mic Playwright jobs. Add offline worker and practice flows
+alongside the features, Android assembly and unit tests after the web build for
+M4, and protocol, reconnect and load checks when the server lands. Measure
+feedback latency and capture reliability on physical devices before release.
+
+Baseline commands passed in Docker Compose (424 web tests). The web build includes
+TypeScript checks. Android used JDK 17, SDK 35 and build tools 34.0.0.
+
+```sh
+docker compose run --rm dev cargo fmt --all -- --check
+docker compose run --rm dev cargo clippy --workspace --all-targets -- -D warnings
+docker compose run --rm dev cargo test --workspace
+docker compose run --rm dev pnpm -C web install --frozen-lockfile
+docker compose run --rm dev pnpm -C web wasm
+docker compose run --rm dev pnpm -C web lint
+docker compose run --rm dev pnpm -C web test
+docker compose run --rm dev pnpm -C web build
+docker compose run --rm e2e
+./android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest
+```
+
 ## 2026-11-25 – Offline Android app
 
 The Android APK packages the production web build and uses the system WebView to run the existing AudioWorklet and Rust/WASM detector. A private HTTPS origin serves the bundled files and allows microphone capture in a secure context. The APK owns updates, so the web service worker is skipped on that origin.

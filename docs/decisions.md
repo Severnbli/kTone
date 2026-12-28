@@ -1,5 +1,12 @@
 # Decision log
 
+## 2026-12-28 – Additional score formats and Android selection (M4 draft)
+
+- **MIDI:** use the bounded worker and split track/channel pairs into parts. Support type 0 and 1, exact tick conversion, tempo and meter maps, running status and velocity-zero releases. Split sustained notes at bar boundaries with ties. Reject SMPTE, ambiguous same-pitch overlap, bends and active sustain pedals. The part view uses synthesized pitches without instrument or engraving reconstruction.
+- **MuseScore:** checked upstream [3.01](https://github.com/musescore/MuseScore/blob/v3.6.2/mtest/libmscore/barline/barline01.mscx) and [4.80](https://github.com/musescore/MuseScore/blob/master/src/engraving/tests/automation/data/tempo.mscx) structures. Use the existing XML and archive limits. Support regular measures, voices, pitches, dotted durations, rests, meter and fixed tempo changes. MSCZ requires a unique manifest reference. Reject unsupported constructs including repeats, pickups, tuplets, ties and transposition. Compatibility tests use synthetic files.
+- **Android:** the local page opens a single system document selection. Require a content URI with known size up to 10 MiB. Stop microphone capture on opening the library and retain the paused WebView while the picker is pending. Share the existing wake lock during playback.
+- **Checks:** Docker web lint, test (450 passed), build and e2e (36 passed). `./android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest` passed five tests. Confirmed bundled WASM, worklet and import worker. No connected Android device. Picker access, offline relaunch, microphone routing, interruptions and device latency require device testing. Cross-format fixture equivalence and combined M3/M4 verification remain open.
+
 ## 2026-12-28 – Local rehearsal and fixed transport (M2)
 
 Keep validated scores in IndexedDB (100 scores, 50 MiB). Import and reopen

@@ -2,8 +2,7 @@
 
 ## Implementation progress
 
-Use this file across sessions. The active worktree is `../ktone-practice` on
-`feat/score-practice`. Update this table as part of each milestone PR. Use
+Use this file across sessions. Start from the latest `origin/dev` and check for open milestone PRs. Update this table as part of each milestone PR. Use
 the recorded commit IDs to resume work when a prerequisite is still open.
 See [decisions](decisions.md) for commands, results and limitations.
 
@@ -12,7 +11,8 @@ See [decisions](decisions.md) for commands, results and limitations.
 | M0 | PR [#26](https://github.com/Severnbli/kTone/pull/26) | Baseline verified at `3eed925`. Rust, 424 web tests, Playwright, Android tests and APK build passed. |
 | M1 | PR [#27](https://github.com/Severnbli/kTone/pull/27) | `f27d70f`, `a7e5f4e`, `e34e91d` cover score timing, MusicXML and MXL. 435 web tests, lint, build and Chromium worker smoke test passed. |
 | M2 | PR [#28](https://github.com/Severnbli/kTone/pull/28) | `ab1b03a` adds bounded storage, `ac073d2` connects offline import, `083f1c0` adds the audio scheduler and `328eb15` connects the practice screen. Lint, 443 web tests, build and 35 Playwright tests passed. Next M3 solo scoring and reports. |
-| M3–M4 | Pending | Solo scoring, reports, additional formats and mobile verification. |
+| M3 | PR [#29](https://github.com/Severnbli/kTone/pull/29) | Solo scoring and local reports. |
+| M4 | Draft | `a6805fe`, `dd042df`, `e8e5db4` add MIDI, MuseScore and Android selection. Verify device practice and cross-format fixtures before the Phase 1 gate. |
 | M5–M7 | Pending | Party work requires the Phase 1 gate. |
 | M8–M9 | Pending | Isolation work requires the Phase 2 gate. |
 

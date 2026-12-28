@@ -66,6 +66,8 @@ export class Scoring {
         ? 1200 * Math.log2(midiToHz(frame.centerMidi, a4) / midiToHz(target, a4))
         : null;
     this.previous = { time, voice, error, uncertain: !!frame && voice === null };
+    if (active && voice !== null && voice !== target && voice !== previous?.voice)
+      this.unexpected++;
     if (!active) {
       if (
         voice !== null &&
@@ -82,7 +84,7 @@ export class Scoring {
     const row = this.current;
     if (voice === target && this.attack !== undefined && row.onsetMs === null) {
       const delay = ((this.attack - note.start) * 1000) / speed;
-      if (delay >= -this.windowMs) row.onsetMs = Math.round(delay);
+      if (this.attack >= (this.notes[this.index - 1]?.start ?? 0)) row.onsetMs = Math.round(delay);
     }
     if (previous && gap > 0 && gap <= 0.1) {
       const duration = Math.min(gap, (time - note.start) / speed);

@@ -97,6 +97,8 @@ test('the target sheet fits 360×640 and the screen still fits with a target on'
   await page.goto('/');
   await page.getByTestId('start-stop').click();
   await expect(page.getByTestId('note-name')).toHaveText('ля');
+  const gauge = page.getByTestId('cents-gauge');
+  const initialHeight = await gauge.evaluate((el) => el.getBoundingClientRect().height);
   await page.getByTestId('target-open').click();
   const sheet = page.getByTestId('target-sheet');
   await sheet.getByRole('switch', { name: 'Петь к целевой ноте' }).check();
@@ -124,6 +126,8 @@ test('the target sheet fits 360×640 and the screen still fits with a target on'
   }
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('note-target')).toBeVisible();
+  await expect(page.getByTestId('gauge-message')).toBeVisible();
+  expect(await gauge.evaluate((el) => el.getBoundingClientRect().height)).toBe(initialHeight);
   await expectOneScreen(page);
 });
 

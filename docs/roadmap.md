@@ -14,6 +14,7 @@ See [decisions](decisions.md) for commands, results and limitations.
 | M3 | PR [#29](https://github.com/Severnbli/kTone/pull/29) | Solo scoring and local reports. |
 | M4 | PR [#30](https://github.com/Severnbli/kTone/pull/30) | MIDI, MuseScore and Android selection. Two matched fixtures across five extensions. Android playback and cold launch verified. Physical microphone routing and interruption checks pending. |
 | Studio redesign | PR [#31](https://github.com/Severnbli/kTone/pull/31) | Two modes, shared Party previews, new identity and search metadata. Web and APK checks passed. Verified the launcher, built-in mic, tab switching, background interruption and cold relaunch on Samsung SM-S731B. |
+| Studio follow-up | [#32](https://github.com/Severnbli/kTone/pull/32) and [#20](https://github.com/Severnbli/kTone/issues/20) | Studio integration at `3dac82e` with 479 web tests and 40 Playwright tests. Verify both Android apps and the low-range fix together before M5. |
 | M5–M7 | Pending | Party work requires the Phase 1 gate. |
 | M8–M9 | Pending | Isolation work requires the Phase 2 gate. |
 
@@ -35,6 +36,13 @@ Use the original roadmap below for feature scope.
 - Run the preview at `/party.html` on the Vite development server. The QR and room code open a local simulation. The production PWA and APK exclude this entry point.
 - Verify keyboard access, small screens and landscape, both themes, offline import, audio shutdown and session restoration. Run web and Android checks and record outstanding physical device checks.
 
+### Studio follow-up – phrase practice and bass recognition
+
+- Integrate #32 after #31. Open the four-note exercise from the web and WebView Practice library. Verify offline reference playback, recording, replay and two-take comparison. Stop audio and release wake locks on departure. Retain the paused score, position, controls and report.
+- Keep the separate native Android app. Share Studio colors, typography and launcher artwork. Check the tuner, waveform selection, loops, transposition and saved comparisons in both themes. Build and launch both APKs independently.
+- Deliver #20 separately. Keep 2048-sample frames and 512-sample packets and hops. Shift the low-range target to G1–C5, with a 768-sample short window and a 1280-sample maximum lag. Offer a manual switch after sustained singing in the other range. Test both directions, target fitting, latency, octave errors and drone rejection at 44.1 and 48 kHz.
+- Verify the combined branches locally. Record device results and outstanding checks before proceeding to Party.
+
 ## Implementation roadmap for a coding agent
 
 **Status:** Approved product direction; engineering proposal.
@@ -49,7 +57,7 @@ Extend kTone from a real-time solo tuner into a local-first rehearsal applicatio
 The user has selected:
 
 - **Formats:** MusicXML (.musicxml/.xml), compressed MusicXML (.mxl), native MuseScore (.mscz/.mscx), and MIDI (.mid/.midi).
-- **Platforms:** Existing Web/PWA and Android APK. No new iOS or desktop-native wrapper in this roadmap.
+- **Platforms:** Web/PWA, Android WebView APK and the separate native Android tuner and phrase app. No new iOS or desktop-native wrapper in this roadmap.
 - **Playback:** Fixed transport tempo with adjustable speed. Do not implement adaptive score following in this scope.
 - **Controls:** Individual part solo/mute, tempo adjustment, transposition, measure loops, metronome and count-in.
 - **Feedback:** Live pitch/intonation, rhythm/timing, per-note and per-part accuracy statistics, and a post-rehearsal report.
@@ -77,7 +85,7 @@ Reference: https://github.com/Severnbli/kTone/pull/23 and https://github.com/Sev
 
 ## 3. Architecture and boundaries
 
-Keep a single shared application and reusable Rust DSP core. Do not rewrite the Android app or introduce a native DSP path until measurements warrant it.
+Share the Rust DSP core across WASM and Android JNI. Keep score rehearsal in the web and WebView app and native recording practice in the separate Compose app.
 
 ```text
 User file → isolated local parser → validated canonical score

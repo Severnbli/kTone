@@ -22,6 +22,7 @@ For the development-only Party preview, start the Vite server and open [party.ht
 - Staff in treble, treble 8vb, bass, alto and tenor clefs
 - Target note mode: pick a degree and octave, see it on the staff and the pitch curve, hear it in the drone
 - Pitch curve for the last few seconds
+- Repeat phrase: hear a four-note exercise, sing it back, then replay and compare your two most recent takes against the reference pitch contour. Recordings stay in memory for the current practice session.
 - Drone on the tonic or the target, filtered out of detection when it leaks from the speakers into the mic
 - Input level meter with too-quiet / too-loud / noisy-room hints, automatic noise gate, microphone choice
 - Voice range E2 to C6, and an optional low range mode down to G1 for octavist basses
@@ -30,6 +31,31 @@ For the development-only Party preview, start the Vite server and open [party.ht
 - Pitch detection in Rust (McLeod pitch method) compiled to WebAssembly, with low latency from voice to screen
 
 ## Android
+
+### Native tuner and phrase practice
+
+kTone Native runs on Android 8.0 or later. Tap **Start microphone** to see the detected note, frequency, cents and recent pitch curve.
+
+In **Repeat the phrase**, start with the built-in four notes or choose an audio file from the phone. Drag across the song waveform to mark a passage up to 30 seconds long. Release to hear it loop, drag either edge to trim it, or zoom in to place an edge precisely. The time fields remain available for exact boundaries. Raise or lower the reference in semitone steps, up to one octave in either direction. Its duration and tempo stay the same. Play the selected fragment once or loop it while listening. Tap **Record** and sing after the one-second lead-in. The chart overlays the transposed reference and your last two takes on the same timeline. Each take plays back at the pitch you sang.
+
+Tap **Save** beside a take to keep it on this phone. **History** groups recordings by source, exact fragment boundaries and transposition. Open a group and choose up to two dated takes. Play either recording or compare both pitch curves against the same reference. The percentage beside each date measures time sung within half a semitone of the target using the stable center of each note. Voiced transitions without a settled center are skipped. The graph shows the full pitch movement, including vibrato. A silent take scores zero against a voiced reference. When the reference has no detectable pitch, the graph has no percentage.
+
+Use **Practice this fragment** in history to return to the saved passage and key, even if the source file has moved. A take stays in history until you delete it or clear the app's data. Uninstalling removes the local archive. Changing the key or fragment starts a fresh comparison, and switching between the three tabs keeps the current exercise. Closing the app can discard unsaved takes. Editing the boundaries of the same song keeps its key. Reset returns to the original pitch.
+
+The **Open X-Minus** button opens the backing-track catalog in your browser. To practise with a file you have saved on your phone, return to kTone and use the audio picker.
+
+Song analysis follows a single pitch, so a solo voice or instrument gives the clearest reference. With a mix it can follow the accompaniment. All audio stays on the phone.
+
+The Compose app uses the device microphone and speaker offline. It has its own application ID, so you can install it alongside the WebView app. To build on Linux or macOS, install JDK 17 or 21, Android SDK platform 35, build-tools 34.0.0, NDK r28c (28.2.13676358) and rustup. Set `ANDROID_HOME` to the SDK root. Gradle builds the JNI libraries for both ARM and x86, in 32-bit and 64-bit versions.
+
+```sh
+./android/gradlew -p android :native:assembleDebug :native:testDebugUnitTest
+adb install -r android/native/build/outputs/apk/debug/native-debug.apk
+# With a connected device or emulator
+./android/gradlew -p android :native:connectedDebugAndroidTest
+```
+
+### Bundled web app
 
 The APK includes both modes, the audio worklet and Rust/WebAssembly detector. It works offline from the first launch on Android 8.0 or newer with an up-to-date Android System WebView. Tap Start and allow microphone access to tune. Leaving the app stops the microphone and drone.
 
@@ -101,7 +127,7 @@ The microphone works only on `localhost` or over HTTPS.
 core/     Rust: pitch detection (MPM) and music theory
 wasm/     WebAssembly bindings for the core
 web/      React + TypeScript PWA
-android/  Android app packaging the same UI and WASM detector
+android/  Compose app and Rust JNI bindings, plus the bundled web app
 scripts/  build helpers (WASM build, icons, Open Graph and social preview images)
 assets/   brand sources
 docs/     decision log

@@ -1,0 +1,9 @@
+<resources>
+    <string name="wave_zoom">Увеличить</string>
+    <string name="wave_overview">Вся песня</string>
+    <string name="wave_loading">Строим волну…</string>
+    <string name="wave_unavailable">Не удалось построить волну. Выберите исходный файл ещё раз.</string>
+    <string name="wave_hint">Проведите по волне, чтобы зациклить фразу. Двигайте A и B для точной подстройки.</string>
+    <string name="wave_description">Волна песни. A %1$s, B %2$s.</string>
+    <string name="wave_play_selection">Зациклить выделенный фрагмент</string>
+</resources>

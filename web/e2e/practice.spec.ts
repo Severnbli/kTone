@@ -62,6 +62,16 @@ test('plays the selected bar, follows the cursor and pauses with the microphone 
   const paused = await position.inputValue();
   await page.getByRole('tab', { name: 'Практика' }).click();
   await expect(position).toHaveValue(paused);
+  await button('Партитуры').click();
+  await page.getByTestId('open-practice').click();
+  await page.getByTestId('practice-reference').click();
+  await expect(page.getByTestId('practice-status')).toHaveAttribute('data-phase', 'reference');
+  await page.getByRole('tab', { name: 'Тюнер' }).click();
+  await page.getByRole('tab', { name: 'Практика' }).click();
+  await expect(page.getByTestId('practice-title')).toHaveCount(0);
+  await button('First entries').click();
+  await expect(position).toHaveValue(paused);
+  await expect(page.getByLabel('Полутоны')).toHaveValue('12');
   await expect(button('Воспроизвести')).toBeVisible();
   await expect(button('Микрофон')).toHaveAttribute('aria-pressed', 'false');
   await page.getByText('Отчёт', { exact: false }).click();

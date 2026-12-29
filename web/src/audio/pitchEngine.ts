@@ -48,13 +48,14 @@ export interface EngineState {
 export class PitchEngine {
   private analyzer: Analyzer | null = null;
   private mic: MicSession | null = null;
+  private opening: AbortController | null = null;
   private settings: AnalyzerSettings | null = null;
   private drone: { hz: number | null; filter: boolean } = { hz: null, filter: true };
   private generation = 0;
   private current: EngineState = { status: 'idle', stopReason: null };
   private readonly listeners = new Set<(state: EngineState) => void>();
   private unwatch: (() => void) | null = null;
-  private resuming = false;
+  private resuming: MicSession | null = null;
   private deviceId = '';
   private lowRange = false;
 
@@ -64,7 +65,7 @@ export class PitchEngine {
   ) {}
 
   get running(): boolean {
-    return this.mic !== null;
+    return this.analyzer !== null;
   }
 
   get state(): EngineState {
@@ -79,69 +80,83 @@ export class PitchEngine {
 
   /** Must be called from a user gesture. Throws MicError or engine errors. */
   async start(settings: AnalyzerSettings): Promise<void> {
-    if (this.mic) return;
+    if (this.opening || this.mic) return;
     const gen = ++this.generation;
+    const opening = new AbortController();
+    this.opening = opening;
     this.settings = settings;
     const deviceId = this.deviceId;
     const lowRange = this.lowRange;
-    let scheduler: FrameScheduler | null = null;
-    const mic = await this.deps.startMic((block) => scheduler?.push(block), {
-      onStateChange: (state) => this.onMicState(gen, state),
-      deviceId: deviceId || undefined,
-    });
-    if (gen !== this.generation) {
-      await mic.stop();
-      return;
-    }
-    let analyzer: Analyzer;
     try {
-      analyzer = await this.deps.factory(mic.sampleRate, { lowRange });
+      let scheduler: FrameScheduler | null = null;
+      const mic = await this.deps.startMic(
+        (block) => {
+          if (gen === this.generation) scheduler?.push(block);
+        },
+        {
+          onStateChange: (state) => this.onMicState(gen, state),
+          deviceId: deviceId || undefined,
+          signal: opening.signal,
+        },
+      );
+      if (gen !== this.generation) {
+        await mic.stop();
+        return;
+      }
+      // Take ownership immediately so stop() can release the track while WASM loads.
+      this.mic = mic;
+      const analyzer = await this.deps.factory(mic.sampleRate, { lowRange });
+      if (gen !== this.generation) {
+        analyzer.dispose();
+        return;
+      }
+      this.analyzer = analyzer;
+      analyzer.configure(this.settings);
+      analyzer.setDrone(this.drone.hz, this.drone.filter);
+      this.store.reset();
+      const levels = this.deps.levels;
+      levels?.reset();
+      const debug = this.deps.debug;
+      debug?.start(mic.sampleRate, analyzer.frameSize, analyzer.hopSize, () =>
+        mic.latency ? mic.latency() : { baseLatency: null, outputLatency: null },
+      );
+      const frames: FrameScheduler = new FrameScheduler(
+        analyzer.frameSize,
+        analyzer.hopSize,
+        (frame) => {
+          const now = this.deps.now();
+          const result = analyzer.process(frame);
+          if (debug) debug.record(this.deps.now() - now, frames.dropped);
+          this.store.push(result, now, analyzer.droneLeak);
+          levels?.push(frame, result !== null, now, analyzer.gate, analyzer.noiseFloor);
+        },
+      );
+      scheduler = frames;
+      this.unwatch = watchVisibility(this.deps.visibility ?? documentVisibility(), {
+        hiddenTimeoutMs: this.deps.backgroundStopMs,
+        onHiddenTimeout: () => void this.halt('background'),
+        onVisible: () => {
+          if (this.current.status === 'suspended') void this.tryResume();
+        },
+      });
+      // The mic may have changed state while the analyzer was loading.
+      const state = mic.state;
+      if (state === 'ended') return this.halt('ended');
+      this.setState({ status: state === 'running' ? 'running' : 'suspended', stopReason: null });
     } catch (err) {
-      await mic.stop();
+      if (gen !== this.generation) return;
+      const cleanup = ++this.generation;
+      await this.teardown();
+      if (cleanup !== this.generation) return;
+      this.setState({ status: 'idle', stopReason: null });
       throw err;
+    } finally {
+      if (this.opening === opening) this.opening = null;
     }
-    if (gen !== this.generation) {
-      analyzer.dispose();
-      await mic.stop();
-      return;
-    }
-    analyzer.configure(this.settings);
-    analyzer.setDrone(this.drone.hz, this.drone.filter);
-    this.analyzer = analyzer;
-    this.mic = mic;
-    this.store.reset();
-    const levels = this.deps.levels;
-    levels?.reset();
-    const debug = this.deps.debug;
-    debug?.start(mic.sampleRate, analyzer.frameSize, analyzer.hopSize, () =>
-      mic.latency ? mic.latency() : { baseLatency: null, outputLatency: null },
-    );
-    const frames: FrameScheduler = new FrameScheduler(
-      analyzer.frameSize,
-      analyzer.hopSize,
-      (frame) => {
-        const now = this.deps.now();
-        const result = analyzer.process(frame);
-        if (debug) debug.record(this.deps.now() - now, frames.dropped);
-        this.store.push(result, now, analyzer.droneLeak);
-        levels?.push(frame, result !== null, now, analyzer.gate, analyzer.noiseFloor);
-      },
-    );
-    scheduler = frames;
-    this.unwatch = watchVisibility(this.deps.visibility ?? documentVisibility(), {
-      hiddenTimeoutMs: this.deps.backgroundStopMs,
-      onHiddenTimeout: () => void this.halt('background'),
-      onVisible: () => {
-        if (this.current.status === 'suspended') void this.tryResume();
-      },
-    });
-    // The mic may have changed state while the analyzer was loading.
-    const state = mic.state;
-    if (state === 'ended') return this.halt('ended');
-    this.setState({ status: state === 'running' ? 'running' : 'suspended', stopReason: null });
-    // The device or the range was changed while this session was opening.
+    if (gen !== this.generation) return;
+    // Apply changes made while the permission prompt or analyzer was loading.
     if (deviceId !== this.deviceId || lowRange !== this.lowRange) return this.restart();
-    if (state === 'suspended') void this.tryResume();
+    if (this.current.status === 'suspended') void this.tryResume();
   }
 
   /** Safe to call at any time; applied before the next frame. */
@@ -187,12 +202,10 @@ export class PitchEngine {
    */
   async resume(): Promise<void> {
     if (this.current.status !== 'suspended' || !this.mic) return;
+    const gen = this.generation;
     if (await this.tryResume()) return;
-    const settings = this.settings;
-    if (!settings || this.current.status !== 'suspended') return;
-    if (!(await this.teardown())) return;
-    this.setState({ status: 'idle', stopReason: null });
-    await this.start(settings);
+    if (gen !== this.generation || this.current.status !== 'suspended') return;
+    await this.restart(true);
   }
 
   async stop(): Promise<void> {
@@ -203,6 +216,9 @@ export class PitchEngine {
     if (gen !== this.generation || !this.mic) return;
     if (state === 'ended') {
       void this.halt('ended');
+    } else if (!this.analyzer) {
+      // start() reads the current track state once analysis is ready.
+      return;
     } else if (state === 'suspended') {
       if (this.current.status === 'suspended') return;
       this.store.reset();
@@ -218,52 +234,53 @@ export class PitchEngine {
   private async tryResume(): Promise<boolean> {
     const mic = this.mic;
     const visibility = this.deps.visibility ?? documentVisibility();
-    if (!mic || this.resuming || visibility.hidden) return false;
-    this.resuming = true;
+    if (!mic || this.resuming === mic || visibility.hidden) return false;
+    this.resuming = mic;
     try {
       const ok = await mic.resume();
       if (ok && this.mic === mic) this.setState({ status: 'running', stopReason: null });
       return ok;
     } finally {
-      this.resuming = false;
+      if (this.resuming === mic) this.resuming = null;
     }
   }
 
-  /** Replaces an active session with a fresh one, keeping the reported status. */
-  private async restart(): Promise<void> {
-    const settings = this.settings;
-    if (!this.mic || !settings) return;
-    if (!(await this.teardown())) return;
+  /** Device and range changes keep the reported status; a failed resume returns to idle first. */
+  private async restart(reportIdle = false): Promise<void> {
+    if ((!this.mic && !this.opening) || !this.settings) return;
+    const gen = ++this.generation;
+    await this.teardown();
+    if (gen !== this.generation) return;
     this.store.reset();
     this.deps.levels?.reset();
-    try {
-      await this.start(settings);
-    } catch (err) {
-      this.setState({ status: 'idle', stopReason: null });
-      throw err;
-    }
+    if (reportIdle) this.setState({ status: 'idle', stopReason: null });
+    await this.start(this.settings);
   }
 
   private async halt(reason: StopReason): Promise<void> {
     const wasActive = this.mic !== null;
-    if (!(await this.teardown())) return;
+    const gen = ++this.generation;
+    await this.teardown();
+    if (gen !== this.generation) return;
     this.store.reset();
     this.deps.levels?.reset();
     if (wasActive || reason === 'user') this.setState({ status: 'idle', stopReason: reason });
   }
 
-  private async teardown(): Promise<boolean> {
-    const generation = ++this.generation;
+  private async teardown(): Promise<void> {
+    this.opening?.abort();
+    this.opening = null;
     const mic = this.mic;
     const analyzer = this.analyzer;
     this.mic = null;
     this.analyzer = null;
     this.unwatch?.();
     this.unwatch = null;
-    await mic?.stop();
-    analyzer?.dispose();
-    // A newer start or stop supersedes this asynchronous teardown.
-    return generation === this.generation;
+    try {
+      await mic?.stop();
+    } finally {
+      analyzer?.dispose();
+    }
   }
 
   private setState(next: EngineState): void {

@@ -83,3 +83,26 @@ test('imports a MIDI file by signature and shows its part', async ({ page }) => 
   await expect(page.getByLabel('Партия')).toHaveValue('1 / 1');
   await expect(page.getByText('ля¹')).toBeVisible();
 });
+
+test('recovers from a broken score and plays in phone landscape', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Партитуры').click();
+  const file = page.getByLabel('Импорт MusicXML / MXL / MIDI / MuseScore');
+  await file.setInputFiles({
+    name: 'broken.mid',
+    mimeType: 'audio/midi',
+    buffer: Buffer.from('MThd'),
+  });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await file.setInputFiles('src/score/fixtures/entries.musicxml');
+  await button('Сохранить').click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await button('Воспроизвести').click();
+  await expect
+    .poll(async () => Number(await page.getByLabel('Позиция').inputValue()))
+    .toBeGreaterThan(0);
+  await button('Пауза').click();
+  await expect(button('Воспроизвести')).toBeVisible();
+});

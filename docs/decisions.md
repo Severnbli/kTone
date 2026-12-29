@@ -1,5 +1,11 @@
 # Decision log
 
+## 2026-12-29 – Combined M3 and M4 verification
+
+Two original duets matched per-part pitches and start/end times across MusicXML, MXL, MIDI, MSCX and MSCZ. Docker lint, 457 web tests, production build and 37 Chromium tests passed, including offline import, landscape recovery after a broken MIDI file and solo feedback with fake input. Android debug assembly and unit tests passed.
+
+On Samsung SM-S731B, the picker imported MIDI and MSCX. After upgrading to the combined APK, the app cold-launched and reopened the stored MIDI score without Internet permission. Android held the screen on during playback and released it on pause. The phone had an active network connection. Airplane mode, physical microphone routing, interruptions and device latency remain unverified.
+
 ## 2026-12-28 – Additional score formats and Android selection (M4 draft)
 
 - **MIDI:** use the bounded worker and split track/channel pairs into parts. Support type 0 and 1, exact tick conversion, tempo and meter maps, running status and velocity-zero releases. Split sustained notes at bar boundaries with ties. Reject SMPTE, ambiguous same-pitch overlap, bends and active sustain pedals. The part view uses synthesized pitches without instrument or engraving reconstruction.

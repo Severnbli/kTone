@@ -13,7 +13,7 @@ See [decisions](decisions.md) for commands, results and limitations.
 | M2 | PR [#28](https://github.com/Severnbli/kTone/pull/28) | `ab1b03a` adds bounded storage, `ac073d2` connects offline import, `083f1c0` adds the audio scheduler and `328eb15` connects the practice screen. Lint, 443 web tests, build and 35 Playwright tests passed. Next M3 solo scoring and reports. |
 | M3 | PR [#29](https://github.com/Severnbli/kTone/pull/29) | Solo scoring and local reports. |
 | M4 | PR [#30](https://github.com/Severnbli/kTone/pull/30) | MIDI, MuseScore and Android selection. Two matched fixtures across five extensions. Android playback and cold launch verified. Physical microphone routing and interruption checks pending. |
-| Studio redesign | In progress | Two modes, shared Party previews, new identity and search metadata. See the design milestone below. |
+| Studio redesign | `feat/studio-design` | Two modes, shared Party previews, new identity and search metadata. Web and APK checks passed. Physical device verification pending. |
 | M5–M7 | Pending | Party work requires the Phase 1 gate. |
 | M8–M9 | Pending | Isolation work requires the Phase 2 gate. |
 
@@ -32,6 +32,7 @@ Use the original roadmap below for feature scope.
 - Apply ink blue, warm ivory, electric blue controls, bold numerals and fine staff lines across both themes. Keep the pitch accuracy colors. Refresh the logo, PWA and Android icons, launch colors and social preview.
 - Describe the tuner and file-based practice in the searchable HTML, page title, descriptions, structured data, share cards and manifest. Preserve the configurable canonical origin, sitemap and offline support. Keep the development preview out of production builds.
 - Prototype Party from both tabs with simulated host and guest views. Cover invitations, readiness, microphone status, per-singer tuning, shared score practice, part assignments, reconnection and leaving. The host switches the entire room between modes, retaining paused rehearsal state. Guests follow the host. Live rooms require M5–M7 and the Phase 1 gate.
+- Run the preview at `/party.html` on the Vite development server. The QR and room code open a local simulation. The production PWA and APK exclude this entry point.
 - Verify keyboard access, small screens and landscape, both themes, offline import, audio shutdown and session restoration. Run web and Android checks and record outstanding physical device checks.
 
 ## Implementation roadmap for a coding agent

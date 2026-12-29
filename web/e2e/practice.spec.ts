@@ -55,6 +55,10 @@ test('plays the selected bar, follows the cursor and pauses with the microphone 
   const position = page.getByLabel('Позиция');
   await expect.poll(async () => Number(await position.inputValue())).toBeGreaterThan(1.4);
   await button('Пауза').click();
+  await page.getByText('Отчёт', { exact: false }).click();
+  await expect(page.getByText(/Голос .*%/).first()).toBeVisible();
+  await button('Удалить').click();
+  await expect(page.getByText('Отчёт', { exact: false })).toHaveCount(0);
   const value = await position.inputValue();
   await expect(position).toHaveValue(value);
   await expect(page.getByText('Такт 2')).toBeVisible();

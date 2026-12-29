@@ -102,3 +102,20 @@ it('counts in before silent practice and keeps a fixed playhead', () => {
   expect(player.position).toBeCloseTo(1.48 - 4 / 3);
   expect(output.play.mock.calls.map((call) => call[0])).toEqual([1400, 900]);
 });
+
+it('timestamps observations only during playback and separates loops and seeks', () => {
+  const { player, advance, config } = setup({ loop: true, to: 1, speed: 2, countIn: true });
+  player.play(0);
+  expect(player.observation()).toBeNull();
+  advance(0.8);
+  const first = player.observation()!;
+  expect(first.cycle).toBe(0);
+  advance(1.3);
+  expect(player.observation()?.cycle).toBe(1);
+  expect(player.observation()?.time).toBeCloseTo(first.time);
+  player.configure(config, 0);
+  advance(1.4);
+  expect(player.observation()?.revision).toBeGreaterThan(first.revision);
+  player.pause();
+  expect(player.observation()).toBeNull();
+});

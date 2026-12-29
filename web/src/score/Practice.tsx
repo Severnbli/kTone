@@ -5,6 +5,7 @@ import type { PitchStore } from '../audio/pitchStore';
 import { useI18n } from '../i18n/context';
 import type { Settings } from '../settings';
 import type { Score } from './model';
+import { Feedback } from './Feedback';
 import { Notation } from './Notation';
 import { beats, timeline } from './timeline';
 import { usePlayer } from './usePlayer';
@@ -123,6 +124,16 @@ export function Practice({
         transpose={transpose}
         settings={settings}
         seek={player.seek}
+      />
+      <Feedback
+        notes={notes}
+        config={config}
+        store={store}
+        settings={settings}
+        part={part}
+        title={score.title}
+        observe={player.observe}
+        running={player.running && listening}
       />
       <div className="practice-controls">
         <button className="btn" disabled={player.starting} onClick={() => void player.toggle()}>

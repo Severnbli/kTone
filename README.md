@@ -22,6 +22,7 @@ For the development-only Party preview, start the Vite server and open [party.ht
 - Staff in treble, treble 8vb, bass, alto and tenor clefs
 - Target note mode: pick a degree and octave, see it on the staff and the pitch curve, hear it in the drone
 - Pitch curve for the last few seconds
+- Repeat phrase: hear a four-note exercise, sing it back, then replay and compare your two most recent takes against the reference pitch contour. Recordings stay in memory for the current practice session.
 - Drone on the tonic or the target, filtered out of detection when it leaks from the speakers into the mic
 - Input level meter with too-quiet / too-loud / noisy-room hints, automatic noise gate, microphone choice
 - Voice range E2 to C6, and an optional low range mode down to G1 for octavist basses
@@ -101,7 +102,7 @@ The microphone works only on `localhost` or over HTTPS.
 core/     Rust: pitch detection (MPM) and music theory
 wasm/     WebAssembly bindings for the core
 web/      React + TypeScript PWA
-android/  Android app packaging the same UI and WASM detector
+android/  Android app packaging the shared UI and WASM detector
 scripts/  build helpers (WASM build, icons, Open Graph and social preview images)
 assets/   brand sources
 docs/     decision log

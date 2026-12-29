@@ -1,15 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { resumeContext } from '../audio/lifecycle';
 import { Player, Synth, type Playback } from './player';
 import type { Timeline, beats } from './timeline';
 
-export function usePlayer(track: Timeline, grid: ReturnType<typeof beats>, config: Playback) {
+export function usePlayer(
+  track: Timeline,
+  grid: ReturnType<typeof beats>,
+  config: Playback,
+  visible: boolean,
+) {
+  const startRequest = useRef(0);
   const session = useRef<{ context: AudioContext; player: Player } | null>(null);
   const [position, setPosition] = useState(0);
   const [running, setRunning] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [error, setError] = useState(false);
   const [starting, setStarting] = useState(false);
+
+  useLayoutEffect(() => {
+    if (visible) return;
+    const current = session.current;
+    if (!current) return;
+    current.player.pause();
+    sync(current.player);
+    // Invalidate pending resume calls before the tab can be reopened.
+    session.current = null;
+    startRequest.current++;
+    setStarting(false);
+    void current.context.close();
+  }, [visible]);
 
   function sync(player: Player) {
     setPosition(player.position);
@@ -24,7 +43,7 @@ export function usePlayer(track: Timeline, grid: ReturnType<typeof beats>, confi
     } else setPosition((value) => (value < config.from || value > config.to ? config.from : value));
   }, [config, grid]);
   useEffect(() => {
-    if (!running) return;
+    if (!running || !session.current) return;
     const { context, player } = session.current!;
     function pause() {
       player.pause();
@@ -45,7 +64,7 @@ export function usePlayer(track: Timeline, grid: ReturnType<typeof beats>, confi
       context.removeEventListener('statechange', interrupt);
     };
   }, [running]);
-  useEffect(
+  useLayoutEffect(
     () => () => {
       const current = session.current;
       session.current = null;
@@ -63,6 +82,7 @@ export function usePlayer(track: Timeline, grid: ReturnType<typeof beats>, confi
       return;
     }
     setStarting(true);
+    const request = ++startRequest.current;
     try {
       if (!session.current) {
         const context = new AudioContext();
@@ -79,10 +99,11 @@ export function usePlayer(track: Timeline, grid: ReturnType<typeof beats>, confi
       current.player.play(current.player.position);
       sync(current.player);
     } catch {
+      if (request !== startRequest.current) return;
       session.current?.player.pause();
       setError(true);
     } finally {
-      setStarting(false);
+      if (request === startRequest.current) setStarting(false);
     }
   }
   function seek(time: number) {

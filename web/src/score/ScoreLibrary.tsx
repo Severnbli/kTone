@@ -4,7 +4,13 @@ import { importScore } from './import';
 import { listScores, loadScore, removeScore, saveScore } from './library';
 import type { Score } from './model';
 
-export function Library({ onOpen }: { onOpen: (score: Score) => void }) {
+export function Library({
+  onOpen,
+  onDelete,
+}: {
+  onOpen: (id: number, score: Score) => void;
+  onDelete: (id: number) => void;
+}) {
   const { t } = useI18n();
   const [entries, setEntries] = useState<Awaited<ReturnType<typeof listScores>>>([]);
   const [draft, setDraft] = useState<Score | null>(null);
@@ -54,8 +60,8 @@ export function Library({ onOpen }: { onOpen: (score: Score) => void }) {
           onSubmit={(event) => {
             event.preventDefault();
             void run(async () => {
-              await saveScore(name, draft);
-              if (mounted.current) onOpen({ ...draft, title: name.trim() });
+              const id = await saveScore(name, draft);
+              if (mounted.current) onOpen(id, { ...draft, title: name.trim() });
             });
           }}
         >
@@ -104,7 +110,7 @@ export function Library({ onOpen }: { onOpen: (score: Score) => void }) {
                 onClick={() =>
                   void run(async () => {
                     const score = await loadScore(entry.id);
-                    if (mounted.current) onOpen({ ...score, title: entry.name });
+                    if (mounted.current) onOpen(entry.id, { ...score, title: entry.name });
                   })
                 }
               >
@@ -118,6 +124,7 @@ export function Library({ onOpen }: { onOpen: (score: Score) => void }) {
                     onClick={() =>
                       void run(async () => {
                         await removeScore(entry.id);
+                        onDelete(entry.id);
                         setEntries((items) => items.filter((item) => item.id !== entry.id));
                         setDeleting(null);
                       })

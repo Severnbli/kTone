@@ -11,6 +11,7 @@ import { beats, timeline } from './timeline';
 import { usePlayer } from './usePlayer';
 
 interface Props {
+  visible: boolean;
   score: Score;
   onPlayback: (running: boolean) => void;
   settings: Settings;
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export function Practice({
+  visible,
   score,
   onPlayback,
   settings,
@@ -74,7 +76,7 @@ export function Practice({
       last,
     ],
   );
-  const player = usePlayer(track, grid, config);
+  const player = usePlayer(track, grid, config, visible);
   const { position, countdown } = player;
   useEffect(() => {
     onPlayback(player.running);
@@ -104,7 +106,7 @@ export function Practice({
     [track],
   );
   return (
-    <main className="practice">
+    <main className="practice" hidden={!visible}>
       <h2>{score.title}</h2>
       <label>
         {t.part}

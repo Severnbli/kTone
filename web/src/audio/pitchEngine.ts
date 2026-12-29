@@ -190,7 +190,7 @@ export class PitchEngine {
     if (await this.tryResume()) return;
     const settings = this.settings;
     if (!settings || this.current.status !== 'suspended') return;
-    await this.teardown();
+    if (!(await this.teardown())) return;
     this.setState({ status: 'idle', stopReason: null });
     await this.start(settings);
   }
@@ -233,7 +233,7 @@ export class PitchEngine {
   private async restart(): Promise<void> {
     const settings = this.settings;
     if (!this.mic || !settings) return;
-    await this.teardown();
+    if (!(await this.teardown())) return;
     this.store.reset();
     this.deps.levels?.reset();
     try {
@@ -246,14 +246,14 @@ export class PitchEngine {
 
   private async halt(reason: StopReason): Promise<void> {
     const wasActive = this.mic !== null;
-    await this.teardown();
+    if (!(await this.teardown())) return;
     this.store.reset();
     this.deps.levels?.reset();
     if (wasActive || reason === 'user') this.setState({ status: 'idle', stopReason: reason });
   }
 
-  private async teardown(): Promise<void> {
-    this.generation++;
+  private async teardown(): Promise<boolean> {
+    const generation = ++this.generation;
     const mic = this.mic;
     const analyzer = this.analyzer;
     this.mic = null;
@@ -262,6 +262,8 @@ export class PitchEngine {
     this.unwatch = null;
     await mic?.stop();
     analyzer?.dispose();
+    // A newer start or stop supersedes this asynchronous teardown.
+    return generation === this.generation;
   }
 
   private setState(next: EngineState): void {

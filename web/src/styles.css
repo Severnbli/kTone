@@ -2087,3 +2087,75 @@ input[type='number'] {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* The shared header stays outside both scrollable workspaces. */
+.mode-panel:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  border-radius: 14px;
+  background: var(--surface-2);
+  padding: 3px;
+  gap: 2px;
+}
+
+.mode-tabs button {
+  min-height: var(--tap);
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  padding: 0 16px;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.mode-tabs [aria-selected='true'] {
+  color: var(--on-brand);
+  background: var(--brand-gradient);
+}
+
+.library-page {
+  width: min(100%, 740px);
+  margin: 0 auto;
+  padding: var(--gutter);
+  overflow: auto;
+}
+
+@media (min-width: 900px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto auto;
+  }
+}
+
+@media (max-width: 699px) and (min-height: 480px) {
+  .topbar {
+    flex-wrap: wrap;
+  }
+  .mode-tabs {
+    width: 100%;
+    order: 1;
+  }
+  .topbar .brand {
+    display: flex;
+  }
+}
+
+@media (max-width: 899px) and (max-height: 479px), (min-width: 700px) and (max-width: 899px) {
+  .brand-word {
+    display: none;
+  }
+  .mode-tabs button {
+    padding: 0 8px;
+  }
+  .chip-clef-name {
+    display: none;
+  }
+}

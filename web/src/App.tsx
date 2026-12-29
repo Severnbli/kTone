@@ -35,6 +35,7 @@ import { compactNote, keyLabel } from './music/naming';
 import { fitTarget, targetNote } from './music/target';
 import { keySignature, spelledToMidi } from './music/theory';
 import { isAndroidApp } from './platform';
+import { PhrasePractice } from './practice/PhrasePractice';
 import { loadSettings, saveSettings, type Settings, type Theme } from './settings';
 
 type Status =
@@ -114,7 +115,10 @@ function Main({
   debug = debugRequested(window.location.search),
   settings,
   setSettings,
-}: AppProps & { settings: Settings; setSettings: (s: Settings) => void }) {
+}: AppProps & {
+  settings: Settings;
+  setSettings: (s: Settings) => void;
+}) {
   const { t, lang } = useI18n();
   const store = useMemo(() => new PitchStore(), []);
   const levels = useMemo(() => new LevelStore(), []);
@@ -249,6 +253,13 @@ function Main({
   const clefName = t[CLEF_LABEL_KEY[clef]];
 
   const tuning = mode === 'tuner';
+  const [phrase, setPhrase] = useState(false);
+  const practiceLink = useRef<HTMLButtonElement>(null);
+  const returningFromPhrase = useRef(false);
+  useEffect(() => {
+    if (returningFromPhrase.current) practiceLink.current?.focus();
+    returningFromPhrase.current = false;
+  }, [phrase]);
   const rehearsing = !tuning && !library && !!practice;
 
   function stopAudio() {
@@ -262,6 +273,7 @@ function Main({
   function switchMode(next: Mode) {
     if (mode === next) return;
     stopAudio();
+    setPhrase(false);
     setMode(next);
   }
 
@@ -460,8 +472,30 @@ function Main({
             micError={errorKey ? t[errorKey] : undefined}
           />
         )}
-        {!tuning && !rehearsing && (
+        {!tuning && phrase && (
+          <PhrasePractice
+            settings={settings}
+            onPlayback={onPlayback}
+            onExit={() => {
+              returningFromPhrase.current = true;
+              setPhrase(false);
+            }}
+          />
+        )}
+        {!tuning && !rehearsing && !phrase && (
           <main className="library-page">
+            <button
+              type="button"
+              className="chip"
+              ref={practiceLink}
+              data-testid="open-practice"
+              onClick={() => {
+                stopAudio();
+                setPhrase(true);
+              }}
+            >
+              {t.repeatPhrase}
+            </button>
             <h2>{t.scores}</h2>
             <Library
               onOpen={(id, score) => {

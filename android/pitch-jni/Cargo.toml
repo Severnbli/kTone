@@ -1,0 +1,20 @@
+[package]
+name = "ktone-pitch-jni"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Android JNI bridge to the kTone pitch tracker"
+
+[workspace]
+
+[lib]
+name = "ktone_pitch"
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = { version = "0.21.1", default-features = false }
+ktone-core = { path = "../../core" }
+
+[profile.release]
+lto = true
+strip = "debuginfo"

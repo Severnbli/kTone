@@ -132,14 +132,17 @@ test('the target sheet fits 360×640 and the screen still fits with a target on'
 });
 
 test('touch targets in the header and the bottom bar are at least 44 px', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 640 });
+  await page.setViewportSize({ width: 351, height: 640 });
   await page.goto('/');
+  const settings = page.getByRole('button', { name: 'Настройки' });
+  const key = page.getByTestId('key-badge');
+  expect((await settings.boundingBox())!.y).toBe((await key.boundingBox())!.y);
   const targets = [
     page.getByRole('tab', { name: 'Тюнер' }),
     page.getByRole('tab', { name: 'Практика' }),
-    page.getByTestId('key-badge'),
+    key,
     page.getByTestId('clef-chip'),
-    page.getByRole('button', { name: 'Настройки' }),
+    settings,
     page.getByTestId('drone-open'),
     page.getByTestId('start-stop'),
     page.getByTestId('target-open'),

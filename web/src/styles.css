@@ -2400,11 +2400,9 @@ input[type='number'] {
     width: 100%;
     order: 1;
   }
-  .topbar .brand {
-    display: flex;
-  }
-  .topbar .brand-word {
-    display: block;
+  .topbar .chips {
+    flex: 1;
+    justify-content: flex-end;
   }
   .topbar .chip-text {
     max-width: 32vw;
@@ -2490,9 +2488,6 @@ input[type='number'] {
 }
 
 @media (max-width: 350px) {
-  .topbar .brand-word {
-    display: none;
-  }
   .transport button {
     font-size: 0.8rem;
   }

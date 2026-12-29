@@ -15,6 +15,40 @@ import {
 } from './test/fakes';
 
 describe('App', () => {
+  it('suggests a range only after sustained singing and switches in both directions', async () => {
+    const mic = fakeMic();
+    const target = { enabled: true, degree: 1, octave: 6 };
+    render(
+      <App
+        factory={createMockAnalyzer}
+        startMic={mic.startMic}
+        initialSettings={{ ...DEFAULT_SETTINGS, target }}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('start-stop'));
+    await screen.findByRole('button', { name: 'Стоп' });
+    const bass = 440 * 2 ** (-38 / 12);
+    act(() => mic.feedSine(bass, 2048 + 512 * 15));
+    expect(screen.queryByTestId('range-hint')).toBeNull();
+    act(() => mic.feedSine(bass, 512 * 42));
+    expect(screen.getByTestId('range-hint')).toHaveTextContent('низкий диапазон');
+    act(() => mic.feedSine(0, 512 * 28));
+    expect(screen.queryByTestId('range-hint')).toBeNull();
+    act(() => mic.feedSine(bass, 2048 + 512 * 42));
+    fireEvent.click(screen.getByTestId('range-hint'));
+    await waitFor(() => expect(mic.startMic).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toMatchObject({
+      lowRange: true,
+      target: { ...target, octave: 5 },
+    });
+    act(() => mic.feedSine(554.37, 2048 + 512 * 42));
+    expect(screen.getByTestId('range-hint')).toHaveTextContent('обычному диапазону');
+    fireEvent.click(screen.getByTestId('range-hint'));
+    await waitFor(() => expect(mic.startMic).toHaveBeenCalledTimes(3));
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toMatchObject({ lowRange: false });
+    expect(screen.queryByTestId('range-hint')).toBeNull();
+  });
+
   it('switches by keyboard and stops the microphone and drone on departure', async () => {
     const mic = fakeMic();
     const wake = fakeWakeLock();

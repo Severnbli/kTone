@@ -11,7 +11,7 @@
 // - page hidden for BACKGROUND_STOP_MS -> stop, stopReason `background`;
 // - input device changed while active -> the mic session is restarted on it;
 // - low range switched while active -> the session is restarted with an
-//   analyzer built for it (the frame size changes).
+//   analyzer built for the selected range.
 
 import type { Analyzer, AnalyzerFactory, AnalyzerSettings } from '../engine/types';
 import type { DebugStats } from './debugStats';
@@ -29,6 +29,8 @@ export interface EngineDeps {
   visibility?: PageVisibility;
   /** Defaults to BACKGROUND_STOP_MS. */
   backgroundStopMs?: number;
+  /** Reports a sustained switch suggestion, or zero when it clears. */
+  onRangeHint?: (direction: number) => void;
   /** Receives the input level of every analysis frame, pitched or not. */
   levels?: LevelStore;
   /** Receives per-frame analysis times and scheduler drops (the `?debug` overlay). */
@@ -120,12 +122,26 @@ export class PitchEngine {
       debug?.start(mic.sampleRate, analyzer.frameSize, analyzer.hopSize, () =>
         mic.latency ? mic.latency() : { baseLatency: null, outputLatency: null },
       );
+      let duration = 0;
+      let gap = 0;
+      let visible = 0;
+      const hopMs = (1000 * analyzer.hopSize) / mic.sampleRate;
       const frames: FrameScheduler = new FrameScheduler(
         analyzer.frameSize,
         analyzer.hopSize,
         (frame) => {
           const now = this.deps.now();
           const result = analyzer.process(frame);
+          const hint = analyzer.rangeHint;
+          duration = hint ? duration + hopMs : 0;
+          gap = hint || result || analyzer.droneLeak ? 0 : gap + hopMs;
+          let next = visible;
+          if (duration >= 400) next = hint;
+          if (result || analyzer.droneLeak || gap >= 250) next = 0;
+          if (next !== visible) {
+            visible = next;
+            this.deps.onRangeHint?.(visible);
+          }
           if (debug) debug.record(this.deps.now() - now, frames.dropped);
           this.store.push(result, now, analyzer.droneLeak);
           levels?.push(frame, result !== null, now, analyzer.gate, analyzer.noiseFloor);
@@ -221,6 +237,7 @@ export class PitchEngine {
       return;
     } else if (state === 'suspended') {
       if (this.current.status === 'suspended') return;
+      this.deps.onRangeHint?.(0);
       this.store.reset();
       this.deps.levels?.reset();
       this.setState({ status: 'suspended', stopReason: null });
@@ -270,6 +287,7 @@ export class PitchEngine {
   private async teardown(): Promise<void> {
     this.opening?.abort();
     this.opening = null;
+    this.deps.onRangeHint?.(0);
     const mic = this.mic;
     const analyzer = this.analyzer;
     this.mic = null;

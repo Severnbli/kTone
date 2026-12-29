@@ -515,17 +515,17 @@ describe('PitchEngine low range', () => {
     const { engine, mic, store, factory } = setup();
     await engine.start(settings);
     expect(factory).toHaveBeenLastCalledWith(expect.any(Number), { lowRange: false });
-    mic.feedSine(G1, 4096 + 512 * 8);
+    mic.feedSine(G1, 2048 + 512 * 8);
     expect(store.getNote()).toBeNull();
   });
 
-  it('builds a long-frame analyzer for the next session', async () => {
+  it('builds a low-range analyzer for the next session', async () => {
     const { engine, mic, store, factory } = setup();
     await engine.setLowRange(true);
     expect(mic.startMic).not.toHaveBeenCalled();
     await engine.start(settings);
     expect(factory).toHaveBeenLastCalledWith(expect.any(Number), { lowRange: true });
-    mic.feedSine(G1, 4096 + 512 * 8);
+    mic.feedSine(G1, 2048 + 512 * 8);
     expect(store.getNote()?.stableMidi).toBe(31);
   });
 
@@ -537,7 +537,7 @@ describe('PitchEngine low range', () => {
     expect(mic.startMic).toHaveBeenCalledTimes(2);
     expect(factory).toHaveBeenLastCalledWith(expect.any(Number), { lowRange: true });
     expect(states.map((s) => s.status)).toEqual(['running']);
-    mic.feedSine(G1, 4096 + 512 * 8);
+    mic.feedSine(G1, 2048 + 512 * 8);
     expect(store.getNote()?.stableMidi).toBe(31);
 
     // Same value: nothing happens.

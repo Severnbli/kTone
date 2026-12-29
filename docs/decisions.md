@@ -1,5 +1,11 @@
 # Decision log
 
+## 2026-12-29 – Bass recognition in a 2048-sample frame
+
+- **Decision:** Keep the microphone packet and hop at 512 samples. In low range use a 1280-sample maximum lag and a 768-sample short window. At 48 kHz the lag reaches 37.5 Hz, enough to reject E1 and F1 below the 45 Hz floor. The four-period short-window threshold is 250 Hz at 48 kHz and 230 Hz at 44.1 kHz. A longer frame gave more cycles of G1 at the cost of slower response.
+- **Range:** Limit low-range targets to G1–C5 and use the C5/C♯5 midpoint at the configured reference. A separate estimate suggests switching after 400 ms in the other range. The listener chooses when to switch. Silence clears the hint after 250 ms.
+- **Latency:** In the 48 kHz synthetic step tests, G1 to A1 settled on the displayed note within 43 ms and the center was ready within 205 ms. C2 to G1 took up to 67 ms and 211 ms respectively. The other straight-tone cases met the standard bounds. These measurements exclude microphone and display latency.
+
 ## 2026-12-29 – Studio redesign and Party preview
 
 - **Navigation:** Tuner opens first. Practice opens the library and retains one rehearsal by local score ID. Keep its controls and report mounted while hidden. Pause the transport and close its audio context on departure. Stop capture and drone and invalidate pending starts. This preserves the exact position without writing session data to storage. A separate destination for Party would split group tuning from rehearsal, so the preview uses the same two tabs and a shared room action.

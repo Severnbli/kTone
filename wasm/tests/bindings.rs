@@ -236,7 +236,7 @@ fn an_a4_change_keeps_the_noise_floor_and_respells_at_once() {
 #[test]
 fn low_range_reaches_g1() {
     let low_frame = ktone_wasm::low_range_frame_size();
-    assert_eq!(low_frame, 4096);
+    assert_eq!(low_frame, 2048);
     let g1 = 440.0 * ((31.0f32 - 69.0) / 12.0).exp2();
     let mut out = vec![0.0; FRAME_FIELDS];
     let mut low = Analyzer::new(SR, low_frame, HOP, true);
@@ -251,4 +251,9 @@ fn low_range_reaches_g1() {
     // Off by default: G1 is under the normal floor.
     let mut normal = Analyzer::new(SR, FRAME, HOP, false);
     assert!(run(&mut normal, g1).is_none());
+    assert_eq!(normal.range_hint(), -1);
+    assert!(run(&mut low, 554.37).is_none());
+    assert_eq!(low.range_hint(), 1);
+    assert!(!low.process(&vec![0.0; FRAME], &mut out));
+    assert_eq!(low.range_hint(), 0);
 }

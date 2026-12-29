@@ -123,10 +123,12 @@ function Main({
   const store = useMemo(() => new PitchStore(), []);
   const levels = useMemo(() => new LevelStore(), []);
   const debugStats = useMemo(() => (debug ? new DebugStats() : null), [debug]);
+  const [rangeHint, setRangeHint] = useState(0);
   const engineRef = useRef<PitchEngine | null>(null);
   engineRef.current ??= new PitchEngine(store, {
     factory,
     startMic,
+    onRangeHint: setRangeHint,
     now: () => performance.now(),
     visibility,
     levels,
@@ -187,7 +189,7 @@ function Main({
     });
   }, [micDeviceId]);
 
-  // Low range needs an analyzer with a longer frame: restarts the session.
+  // Changing range restarts the session with a new analyzer.
   const { lowRange } = settings;
   useEffect(() => {
     engineRef.current?.setLowRange(lowRange).catch((err: unknown) => {
@@ -376,6 +378,24 @@ function Main({
                 </div>
               </div>
 
+              {running && rangeHint !== 0 && (
+                <button
+                  type="button"
+                  className="chip range-hint"
+                  data-testid="range-hint"
+                  onClick={() => {
+                    const lowRange = rangeHint < 0;
+                    setRangeHint(0);
+                    setSettings({
+                      ...settings,
+                      lowRange,
+                      target: fitTarget(target, key, lowRange),
+                    });
+                  }}
+                >
+                  {rangeHint < 0 ? t.switchToLow : t.switchToStandard}
+                </button>
+              )}
               <div className="panel gauge-panel">
                 <CentsGauge store={store} zones={settings.zones} targetMidi={tMidi} />
               </div>

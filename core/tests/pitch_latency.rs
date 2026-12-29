@@ -203,20 +203,18 @@ const LOW_CASES: [Case; 8] = [
     case("soprano sixth down", 81.0, 72.0, false),
 ];
 
-/// Low range mode: a leap is re-checked on the full 4096 frame, so every
-/// note change is shown about 40 ms later than in the default mode (bound
-/// +45 ms, +60 ms for the center). The longer transition stays in the center of the new note, so a
-/// straight tone is ready only after 3/5 of the center window (bound +150 ms).
+/// Keep standard latency limits except for bass transitions spanning fewer
+/// than three periods, where the vibrato center needs more settling time.
 #[test]
 fn low_range_step_latency_table() {
     latency_table(&LOW_CASES, true, |c| {
-        let b = bounds(c);
-        Bounds {
-            midi: b.midi + 45.0,
-            stable: b.stable + 45.0,
-            center: b.center + 60.0,
-            ready: b.ready + 150.0,
+        let mut b = bounds(c);
+        if c.to < 34.0 && !c.vibrato {
+            b.stable = 70.0;
+            b.center = 70.0;
+            b.ready = 215.0;
         }
+        b
     });
 }
 

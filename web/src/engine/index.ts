@@ -30,6 +30,7 @@ interface WasmAnalyzer {
   spell(midi: number): Int32Array;
   setDrone(hz: number, filter: boolean): void;
   readonly droneLeak: boolean;
+  readonly rangeHint: number;
   readonly noiseFloor: number;
   readonly gate: number;
   reset(): void;
@@ -130,6 +131,9 @@ export function wrapWasm(
     },
     setDrone(hz, filter) {
       inner.setDrone(hz ?? 0, filter);
+    },
+    get rangeHint() {
+      return inner.rangeHint;
     },
     get droneLeak() {
       return inner.droneLeak;

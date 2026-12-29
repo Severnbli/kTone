@@ -25,7 +25,7 @@ For the development-only Party preview, start the Vite server and open [party.ht
 - Repeat phrase: hear a four-note exercise, sing it back, then replay and compare your two most recent takes against the reference pitch contour. Recordings stay in memory for the current practice session.
 - Drone on the tonic or the target, filtered out of detection when it leaks from the speakers into the mic
 - Input level meter with too-quiet / too-loud / noisy-room hints, automatic noise gate, microphone choice
-- Voice range E2 to C6, and an optional low range mode down to G1 for octavist basses
+- Standard targets span E2–C6 and low-range targets span G1–C5. Tap the suggestion near the readout to switch when a sustained pitch falls in the other range.
 - Solfège with Russian octave names or letter names (C4), configurable A4 (415–466 Hz)
 - Installable PWA that works offline, on phones, tablets and desktops; Russian and English UI
 - Pitch detection in Rust (McLeod pitch method) compiled to WebAssembly, with low latency from voice to screen

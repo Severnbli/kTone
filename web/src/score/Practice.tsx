@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CentsGauge } from '../components/CentsGauge';
+import { MicIcon, PlayIcon } from '../components/icons';
 import { NoteDisplay } from '../components/NoteDisplay';
 import type { PitchStore } from '../audio/pitchStore';
 import { useI18n } from '../i18n/context';
@@ -107,182 +108,201 @@ export function Practice({
   );
   return (
     <main className="practice" hidden={!visible}>
-      <h2>{score.title}</h2>
-      <label>
-        {t.part}
-        <select value={part} onChange={(event) => setPart(event.target.value)}>
-          {score.parts.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Notation
-        score={score}
-        track={track}
-        part={part}
-        position={position}
-        transpose={transpose}
-        settings={settings}
-        seek={player.seek}
-      />
-      <Feedback
-        notes={notes}
-        config={config}
-        store={store}
-        settings={settings}
-        part={part}
-        title={score.title}
-        observe={player.observe}
-        running={player.running && listening}
-      />
-      <div className="practice-controls">
-        <button className="btn" disabled={player.starting} onClick={() => void player.toggle()}>
-          {player.running ? t.pauseScore : t.playScore}
-        </button>
-        <output className="beat" data-accent={current?.accent} aria-label={t.metronome}>
-          {countdown ||
-            (current && Math.floor(((position - current.time) / current.interval) * 100) < 30
-              ? '●'
-              : '○')}
-        </output>
-        <button className="btn" aria-pressed={listening} disabled={starting} onClick={toggleMic}>
-          {t.mic}
-        </button>
-      </div>
-      <input
-        type="range"
-        aria-label={t.position}
-        min={config.from}
-        max={config.to}
-        step="any"
-        value={position}
-        onChange={(event) => player.seek(Number(event.target.value))}
-      />
-      {player.error && <p role="alert">{t.playbackError}</p>}
-      {micError && <p role="alert">{micError}</p>}
-      {listening && (
-        <div className="practice-readout">
-          <NoteDisplay
-            store={store}
-            naming={settings.naming}
-            degreeStyle={settings.degreeStyle}
-            hint={t.silence}
-          />
-          <CentsGauge store={store} zones={settings.zones} targetMidi={target} />
-        </div>
-      )}
-      {!silent && <p>{t.headphones}</p>}
-      <div className="practice-controls">
+      <div className="practice-heading">
+        <h2 title={score.title}>{score.title}</h2>
         <label>
-          {t.speed}
-          <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
-            {[0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2].map((value) => (
-              <option key={value} value={value}>
-                {value * 100}%
+          {t.part}
+          <select value={part} onChange={(event) => setPart(event.target.value)}>
+            {score.parts.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
               </option>
             ))}
           </select>
         </label>
-        <label>
-          {t.transpose}
-          <select value={transpose} onChange={(event) => setTranspose(Number(event.target.value))}>
-            {Array.from({ length: 25 }, (_, i) => (
-              <option key={i} value={i - 12}>
-                {i > 12 ? '+' : ''}
-                {i - 12}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <input type="checkbox" checked={loop} onChange={() => setLoop(!loop)} />
-          {t.loop}
-        </label>
-        {loop && (
-          <>
-            <label>
-              {t.fromBar}
-              <select
-                value={first}
-                onChange={(event) => {
-                  const value = Number(event.target.value);
-                  setFirst(value);
-                  setLast(Math.max(value, last));
-                }}
-              >
-                {bars}
-              </select>
-            </label>
-            <label>
-              {t.toBar}
-              <select
-                value={last}
-                onChange={(event) => {
-                  const value = Number(event.target.value);
-                  setLast(value);
-                  setFirst(Math.min(value, first));
-                }}
-              >
-                {bars}
-              </select>
-            </label>
-          </>
-        )}
       </div>
-      <div className="practice-controls">
-        <label>
-          <input type="checkbox" checked={silent} onChange={() => setSilent(!silent)} />
-          {t.silentPractice}
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={click}
-            disabled={silent || !grid.length}
-            onChange={() => setClick(!click)}
-          />
-          {t.metronome}
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={countIn}
-            disabled={silent || !grid.length}
-            onChange={() => setCountIn(!countIn)}
-          />
-          {t.countIn}
-        </label>
+      <div className="practice-stage">
+        <Notation
+          score={score}
+          track={track}
+          part={part}
+          position={position}
+          transpose={transpose}
+          settings={settings}
+          seek={player.seek}
+        />
       </div>
-      {!grid.length && <p role="alert">{t.beatLimit}</p>}
-      {score.parts.map((item) => (
-        <div key={item.id} className="practice-mix">
-          <span>{item.name}</span>
-          <label>
-            <input
-              type="checkbox"
-              disabled={silent || !!solo}
-              checked={config.audible.has(item.id)}
-              onChange={() => {
-                const next = new Set(enabled);
-                if (next.has(item.id)) next.delete(item.id);
-                else next.add(item.id);
-                setEnabled(next);
-              }}
-            />
-            {t.audible}
-          </label>
+      <div className="transport">
+        <div className="practice-controls">
           <button
-            className="btn"
-            disabled={silent}
-            aria-pressed={solo === item.id}
-            onClick={() => setSolo(solo === item.id ? '' : item.id)}
+            className="btn play-score"
+            disabled={player.starting}
+            onClick={() => void player.toggle()}
           >
-            {t.solo}
+            {player.running ? <span className="pause-icon" aria-hidden="true" /> : <PlayIcon />}
+            {player.running ? t.pauseScore : t.playScore}
+          </button>
+          <output className="beat" data-accent={current?.accent} aria-label={t.metronome}>
+            {countdown ||
+              (current && Math.floor(((position - current.time) / current.interval) * 100) < 30
+                ? '●'
+                : '○')}
+          </output>
+          <button className="btn" aria-pressed={listening} disabled={starting} onClick={toggleMic}>
+            <MicIcon /> {t.mic}
           </button>
         </div>
-      ))}
+        <input
+          type="range"
+          aria-label={t.position}
+          min={config.from}
+          max={config.to}
+          step="any"
+          value={position}
+          onChange={(event) => player.seek(Number(event.target.value))}
+        />
+      </div>
+      <div className="practice-options">
+        {player.error && <p role="alert">{t.playbackError}</p>}
+        {micError && <p role="alert">{micError}</p>}
+        {listening && (
+          <div className="practice-readout">
+            <NoteDisplay
+              store={store}
+              naming={settings.naming}
+              degreeStyle={settings.degreeStyle}
+              hint={t.silence}
+            />
+            <CentsGauge store={store} zones={settings.zones} targetMidi={target} />
+          </div>
+        )}
+        <Feedback
+          notes={notes}
+          config={config}
+          store={store}
+          settings={settings}
+          part={part}
+          title={score.title}
+          observe={player.observe}
+          running={player.running && listening}
+        />
+        <details className="practice-settings">
+          <summary>{t.playbackSettings}</summary>
+          {!silent && <p>{t.headphones}</p>}
+          <div className="practice-controls">
+            <label>
+              {t.speed}
+              <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
+                {[0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2].map((value) => (
+                  <option key={value} value={value}>
+                    {value * 100}%
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t.transpose}
+              <select
+                value={transpose}
+                onChange={(event) => setTranspose(Number(event.target.value))}
+              >
+                {Array.from({ length: 25 }, (_, i) => (
+                  <option key={i} value={i - 12}>
+                    {i > 12 ? '+' : ''}
+                    {i - 12}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <input type="checkbox" checked={loop} onChange={() => setLoop(!loop)} />
+              {t.loop}
+            </label>
+            {loop && (
+              <>
+                <label>
+                  {t.fromBar}
+                  <select
+                    value={first}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      setFirst(value);
+                      setLast(Math.max(value, last));
+                    }}
+                  >
+                    {bars}
+                  </select>
+                </label>
+                <label>
+                  {t.toBar}
+                  <select
+                    value={last}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      setLast(value);
+                      setFirst(Math.min(value, first));
+                    }}
+                  >
+                    {bars}
+                  </select>
+                </label>
+              </>
+            )}
+          </div>
+          <div className="practice-controls">
+            <label>
+              <input type="checkbox" checked={silent} onChange={() => setSilent(!silent)} />
+              {t.silentPractice}
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={click}
+                disabled={silent || !grid.length}
+                onChange={() => setClick(!click)}
+              />
+              {t.metronome}
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={countIn}
+                disabled={silent || !grid.length}
+                onChange={() => setCountIn(!countIn)}
+              />
+              {t.countIn}
+            </label>
+          </div>
+          {!grid.length && <p role="alert">{t.beatLimit}</p>}
+          {score.parts.map((item) => (
+            <div key={item.id} className="practice-mix">
+              <span>{item.name}</span>
+              <label>
+                <input
+                  type="checkbox"
+                  disabled={silent || !!solo}
+                  checked={config.audible.has(item.id)}
+                  onChange={() => {
+                    const next = new Set(enabled);
+                    if (next.has(item.id)) next.delete(item.id);
+                    else next.add(item.id);
+                    setEnabled(next);
+                  }}
+                />
+                {t.audible}
+              </label>
+              <button
+                className="btn"
+                disabled={silent}
+                aria-pressed={solo === item.id}
+                onClick={() => setSolo(solo === item.id ? '' : item.id)}
+              >
+                {t.solo}
+              </button>
+            </div>
+          ))}
+        </details>
+      </div>
     </main>
   );
 }

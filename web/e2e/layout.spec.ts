@@ -32,6 +32,8 @@ async function expectOneScreen(page: Page) {
 
 for (const [w, h] of [
   [390, 844],
+  [640, 360],
+  [768, 1024],
   [360, 640],
   [1280, 800],
 ] as const) {
@@ -129,6 +131,8 @@ test('touch targets in the header and the bottom bar are at least 44 px', async 
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/');
   const targets = [
+    page.getByRole('tab', { name: 'Тюнер' }),
+    page.getByRole('tab', { name: 'Практика' }),
     page.getByTestId('key-badge'),
     page.getByTestId('clef-chip'),
     page.getByRole('button', { name: 'Настройки' }),

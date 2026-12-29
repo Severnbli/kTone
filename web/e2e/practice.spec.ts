@@ -42,6 +42,7 @@ test('plays the selected bar, follows the cursor and pauses with the microphone 
   await file.setInputFiles('src/score/fixtures/entries.musicxml');
   await button('Сохранить').click();
   await expect(page.getByText('фа♯¹')).toBeVisible();
+  await page.getByText('Настройки воспроизведения').click();
   await page.getByLabel('Полутоны').selectOption('12');
   await expect(page.getByText('фа♯²')).toBeVisible();
   await page.getByLabel('Повтор').check();
@@ -51,6 +52,8 @@ test('plays the selected bar, follows the cursor and pauses with the microphone 
   await button('Микрофон').click();
   await expect(page.getByTestId('cents-gauge')).toBeVisible();
   await expect(page.getByTestId('note-name')).toHaveText('ля');
+  await expect(button('Воспроизвести')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel('Позиция')).toBeInViewport({ ratio: 1 });
   await button('Воспроизвести').click();
   const position = page.getByLabel('Позиция');
   await expect.poll(async () => Number(await position.inputValue())).toBeGreaterThan(1.4);
@@ -105,6 +108,8 @@ test('recovers from a broken score and plays in phone landscape', async ({ page 
   await file.setInputFiles('src/score/fixtures/entries.musicxml');
   await button('Сохранить').click();
   await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(button('Воспроизвести')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel('Позиция')).toBeInViewport({ ratio: 1 });
   await button('Воспроизвести').click();
   await expect
     .poll(async () => Number(await page.getByLabel('Позиция').inputValue()))

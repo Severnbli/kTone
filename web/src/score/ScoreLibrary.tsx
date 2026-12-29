@@ -84,8 +84,8 @@ export function Library({
         </form>
       ) : (
         <>
-          <label>
-            {t.importScore}
+          <label className="import-score">
+            <span>{t.importScore}</span>
             <input
               type="file"
               accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx"
@@ -102,10 +102,11 @@ export function Library({
               }}
             />
           </label>
+          {!entries.length && !busy && !error && <p className="empty-library">{t.emptyLibrary}</p>}
           {entries.map((entry) => (
-            <div key={entry.id}>
+            <div key={entry.id} className="score-entry">
               <button
-                className="btn"
+                className="btn open-score"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
@@ -114,7 +115,8 @@ export function Library({
                   })
                 }
               >
-                {entry.name}
+                <span>{entry.name}</span>
+                <span aria-hidden="true">›</span>
               </button>
               {deleting === entry.id ? (
                 <>

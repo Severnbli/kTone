@@ -56,8 +56,9 @@ test('the static fallback is in the HTML and replaced by the app', async ({ page
 
   await page.goto('/');
   await expect(page.getByTestId('start-stop')).toBeVisible();
-  await expect(page.getByText('Тюнер для голоса', { exact: false })).toBeVisible();
-  await expect(page.locator('.note-hint')).toContainText('отклонение в центах');
+  await expect(page.getByRole('tab', { name: 'Тюнер' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Практика' })).toBeVisible();
+  await expect(page.locator('.note-hint')).toContainText('Начать');
   await expect(page.locator('.seo-fallback')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('kTone');
 });

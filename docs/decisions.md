@@ -1,5 +1,18 @@
 # Decision log
 
+## 2026-12-29 – Combined M3 and M4 verification
+
+Two original duets matched per-part pitches and start/end times across MusicXML, MXL, MIDI, MSCX and MSCZ. Docker lint, 457 web tests, production build and 37 Chromium tests passed, including offline import, landscape recovery after a broken MIDI file and solo feedback with fake input. Android debug assembly and unit tests passed.
+
+On Samsung SM-S731B, the picker imported MIDI and MSCX. After upgrading to the combined APK, the app cold-launched and reopened the stored MIDI score without Internet permission. Android held the screen on during playback and released it on pause. The phone had an active network connection. Airplane mode, physical microphone routing, interruptions and device latency remain unverified.
+
+## 2026-12-28 – Additional score formats and Android selection (M4 draft)
+
+- **MIDI:** use the bounded worker and split track/channel pairs into parts. Support type 0 and 1, exact tick conversion, tempo and meter maps, running status and velocity-zero releases. Split sustained notes at bar boundaries with ties. Reject SMPTE, ambiguous same-pitch overlap, bends and active sustain pedals. The part view uses synthesized pitches without instrument or engraving reconstruction.
+- **MuseScore:** checked upstream [3.01](https://github.com/musescore/MuseScore/blob/v3.6.2/mtest/libmscore/barline/barline01.mscx) and [4.80](https://github.com/musescore/MuseScore/blob/master/src/engraving/tests/automation/data/tempo.mscx) structures. Use the existing XML and archive limits. Support regular measures, voices, pitches, dotted durations, rests, meter and fixed tempo changes. MSCZ requires a unique manifest reference. Reject unsupported constructs including repeats, pickups, tuplets, ties and transposition. Compatibility tests use synthetic files.
+- **Android:** the local page opens a single system document selection. Require a content URI with known size up to 10 MiB. Stop microphone capture on opening the library and retain the paused WebView while the picker is pending. Share the existing wake lock during playback.
+- **Checks:** Docker web lint, test (450 passed), build and e2e (36 passed). `./android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest` passed five tests. Confirmed bundled WASM, worklet and import worker. No connected Android device. Picker access, offline relaunch, microphone routing, interruptions and device latency require device testing. Cross-format fixture equivalence and combined M3/M4 verification remain open.
+
 ## 2026-12-28 – Solo feedback and local reports (M3)
 
 - **Decision:** sample the playback clock when a microphone frame arrives. Ignore count-in and stopped transport. Start a new take on seek, loop wrap, pause, input interruption or configuration change. Keep the latest take in memory until leaving practice. Export JSON or delete it locally. This avoids persistent performance history and unbounded loop storage.

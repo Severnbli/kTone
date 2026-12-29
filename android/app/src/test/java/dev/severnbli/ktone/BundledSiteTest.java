@@ -9,6 +9,14 @@ import org.junit.Test;
 
 public final class BundledSiteTest {
     @Test
+    public void acceptsOnlyKnownNonemptyScoreLengthsWithinTheWorkerLimit() {
+        assertFalse(BundledSite.validScoreLength(-1));
+        assertFalse(BundledSite.validScoreLength(0));
+        assertTrue(BundledSite.validScoreLength(10L * 1024 * 1024));
+        assertFalse(BundledSite.validScoreLength(10L * 1024 * 1024 + 1));
+    }
+
+    @Test
     public void onlyTheBundledHttpsOriginCanLoadAssetsOrUseTheMicrophone() {
         assertTrue(BundledSite.isLocal("https", "appassets.androidplatform.net"));
         assertTrue(BundledSite.isLocal("https", "appassets.androidplatform.net:443"));

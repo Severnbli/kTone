@@ -209,7 +209,10 @@ function checkFeatures(node: ElementNode) {
 
 export function importMusicXml(bytes: Uint8Array): Score {
   if (bytes.length > 10 * 1024 * 1024) throw new Error('File too large');
-  const root = parseXml(bytes);
+  return readMusicXml(parseXml(bytes));
+}
+
+export function readMusicXml(root: ElementNode): Score {
   if (root.name !== 'score-partwise') throw new Error('Expected score-partwise MusicXML');
   checkFeatures(root);
   const work = child(root, 'work');

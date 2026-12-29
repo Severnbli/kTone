@@ -13,7 +13,7 @@ it('imports, names, reopens and removes a local score', async () => {
   render(<App />);
   const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
   click('Партитуры');
-  const file = screen.getByLabelText('Импорт MusicXML / MXL');
+  const file = screen.getByLabelText('Импорт MusicXML / MXL / MIDI / MuseScore');
   await waitFor(() => expect(file).toBeEnabled());
   fireEvent.change(file, { target: { files: [new File([entries], 'test.xml')] } });
   fireEvent.change(await screen.findByLabelText('Название'), { target: { value: 'Duet' } });

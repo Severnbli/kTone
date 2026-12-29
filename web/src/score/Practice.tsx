@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CentsGauge } from '../components/CentsGauge';
 import { NoteDisplay } from '../components/NoteDisplay';
 import type { PitchStore } from '../audio/pitchStore';
@@ -12,6 +12,7 @@ import { usePlayer } from './usePlayer';
 
 interface Props {
   score: Score;
+  onPlayback: (running: boolean) => void;
   settings: Settings;
   store: PitchStore;
   listening: boolean;
@@ -22,6 +23,7 @@ interface Props {
 
 export function Practice({
   score,
+  onPlayback,
   settings,
   store,
   listening,
@@ -74,6 +76,10 @@ export function Practice({
   );
   const player = usePlayer(track, grid, config);
   const { position, countdown } = player;
+  useEffect(() => {
+    onPlayback(player.running);
+    return () => onPlayback(false);
+  }, [onPlayback, player.running]);
   const notes = useMemo(
     () => track.events.filter((event) => event.midi !== null && event.part === part),
     [track, part],

@@ -12,6 +12,10 @@ final class BundledSite {
 
     private BundledSite() {}
 
+    static boolean validScoreLength(long length) {
+        return length > 0 && length <= 10L * 1024 * 1024;
+    }
+
     static boolean isLocal(String scheme, String authority) {
         return "https".equals(scheme) && (HOST.equals(authority) || (HOST + ":443").equals(authority));
     }

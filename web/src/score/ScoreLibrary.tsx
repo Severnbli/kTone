@@ -4,7 +4,13 @@ import { importScore } from './import';
 import { listScores, loadScore, removeScore, saveScore } from './library';
 import type { Score } from './model';
 
-export function Library({ onOpen }: { onOpen: (score: Score) => void }) {
+export function Library({
+  onOpen,
+  onDelete,
+}: {
+  onOpen: (id: number, score: Score) => void;
+  onDelete: (id: number) => void;
+}) {
   const { t } = useI18n();
   const [entries, setEntries] = useState<Awaited<ReturnType<typeof listScores>>>([]);
   const [draft, setDraft] = useState<Score | null>(null);
@@ -54,8 +60,8 @@ export function Library({ onOpen }: { onOpen: (score: Score) => void }) {
           onSubmit={(event) => {
             event.preventDefault();
             void run(async () => {
-              await saveScore(name, draft);
-              if (mounted.current) onOpen({ ...draft, title: name.trim() });
+              const id = await saveScore(name, draft);
+              if (mounted.current) onOpen(id, { ...draft, title: name.trim() });
             });
           }}
         >
@@ -78,8 +84,8 @@ export function Library({ onOpen }: { onOpen: (score: Score) => void }) {
         </form>
       ) : (
         <>
-          <label>
-            {t.importScore}
+          <label className="import-score">
+            <span>{t.importScore}</span>
             <input
               type="file"
               accept=".musicxml,.xml,.mxl,.mid,.midi,.mscz,.mscx"
@@ -96,19 +102,21 @@ export function Library({ onOpen }: { onOpen: (score: Score) => void }) {
               }}
             />
           </label>
+          {!entries.length && !busy && !error && <p className="empty-library">{t.emptyLibrary}</p>}
           {entries.map((entry) => (
-            <div key={entry.id}>
+            <div key={entry.id} className="score-entry">
               <button
-                className="btn"
+                className="btn open-score"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
                     const score = await loadScore(entry.id);
-                    if (mounted.current) onOpen({ ...score, title: entry.name });
+                    if (mounted.current) onOpen(entry.id, { ...score, title: entry.name });
                   })
                 }
               >
-                {entry.name}
+                <span>{entry.name}</span>
+                <span aria-hidden="true">›</span>
               </button>
               {deleting === entry.id ? (
                 <>
@@ -118,6 +126,7 @@ export function Library({ onOpen }: { onOpen: (score: Score) => void }) {
                     onClick={() =>
                       void run(async () => {
                         await removeScore(entry.id);
+                        onDelete(entry.id);
                         setEntries((items) => items.filter((item) => item.id !== entry.id));
                         setDeleting(null);
                       })

@@ -15,6 +15,47 @@ import {
 } from './test/fakes';
 
 describe('App', () => {
+  it('switches by keyboard and stops the microphone and drone on departure', async () => {
+    const mic = fakeMic();
+    const wake = fakeWakeLock();
+    render(<App factory={createMockAnalyzer} startMic={mic.startMic} wakeLock={wake.api} />);
+    const tuner = screen.getByRole('tab', { name: 'Тюнер' });
+    expect(tuner).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByTestId('start-stop'));
+    await screen.findByRole('button', { name: 'Стоп' });
+    fireEvent.click(screen.getByTestId('drone-open'));
+    fireEvent.click(screen.getByTestId('drone-toggle'));
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(wake.held()).toBe(1);
+    fireEvent.keyDown(tuner, { key: 'ArrowRight' });
+    const practice = screen.getByRole('tab', { name: 'Практика' });
+    expect(practice).toHaveFocus();
+    expect(mic.stop).toHaveBeenCalledOnce();
+    await waitFor(() => expect(wake.held()).toBe(0));
+    fireEvent.keyDown(practice, { key: 'Home' });
+    expect(tuner).toHaveFocus();
+    expect(screen.getByTestId('start-stop')).toHaveTextContent('Начать');
+    expect(screen.getByTestId('drone-open')).not.toHaveClass('on');
+  });
+
+  it('discards a late microphone permission error after a mode change', async () => {
+    const mic = fakeMic();
+    let reject!: (error: Error) => void;
+    mic.startMic.mockImplementationOnce(
+      () =>
+        new Promise((_, fail) => {
+          reject = fail;
+        }),
+    );
+    render(<App factory={createMockAnalyzer} startMic={mic.startMic} />);
+    fireEvent.click(screen.getByTestId('start-stop'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Практика' }));
+    await act(async () => reject(new MicError('denied')));
+    fireEvent.click(screen.getByRole('tab', { name: 'Тюнер' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByTestId('start-stop')).toBeEnabled();
+  });
+
   it('shows the debug overlay only with ?debug', async () => {
     const { unmount } = render(<App factory={createMockAnalyzer} startMic={fakeMic().startMic} />);
     expect(screen.queryByTestId('debug-overlay')).toBeNull();

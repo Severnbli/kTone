@@ -133,7 +133,7 @@ describe('PitchCurve', () => {
   });
 
   describe('with a target', () => {
-    const TARGET_COLOR = '#b794ff'; // the fallback for --curve-target (jsdom has no CSS)
+    const TARGET_COLOR = '#83b4ff'; // the fallback for --curve-target (jsdom has no CSS)
     const steady: [number, number][] = [
       [0, 0],
       [0, 0],

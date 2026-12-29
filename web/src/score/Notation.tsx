@@ -14,7 +14,7 @@ interface Props {
   position: number;
   transpose: number;
   settings: Settings;
-  seek: (position: number) => void;
+  seek?: (position: number) => void;
 }
 
 function pitch(note: WrittenEvent, transpose: number, settings: Settings) {
@@ -73,7 +73,8 @@ export function Notation({ score, track, part, position, transpose, settings, se
                   title={label}
                   aria-current={position >= start && position < end}
                   style={{ left: percent(start) + '%', width: percent(end) - percent(start) + '%' }}
-                  onClick={() => seek(start)}
+                  disabled={!seek}
+                  onClick={() => seek?.(start)}
                 >
                   <strong>{label}</strong>
                   {note.lyric && <span>{note.lyric}</span>}

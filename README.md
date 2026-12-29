@@ -2,13 +2,17 @@
   <img src="assets/brand/banner-readme.png" alt="kTone" width="600">
 </p>
 
-<p align="center"><b>A smart pitch detector for people learning to sing.</b></p>
+<p align="center"><b>Voice tuner and score practice for singers.</b></p>
 
 <p align="center"><a href="https://ktone.severnbli.dev"><b>Try it at ktone.severnbli.dev</b></a></p>
 
 kTone listens to your voice and shows in real time which note you are singing, how many cents you are off, and whether you hit the target. Unlike a plain tuner it understands music notation: notes are spelled according to the selected key (F♯ in D major, G♭ in D♭ major), shown as scale degrees, and drawn on a staff in the selected clef.
 
-![kTone on desktop and mobile](assets/brand/promo.png)
+Open **Practice** to import a MusicXML, MXL, MIDI or MuseScore file. Choose a part, slow down the accompaniment and loop a passage. Review your intonation and timing after singing. Scores stay on your device. Switching to **Tuner** pauses the rehearsal and stops audio. Return to Practice to pick up where you left off.
+
+![Tuner on desktop and score practice on a phone](assets/brand/promo.png)
+
+For the development-only Party preview, start the Vite server and open [party.html](http://localhost:5173/party.html). Choose either tab, open Party and create a room or join with `KT4028`. Use the view selector to switch between the host and individual singers. The invitation QR opens the same demo with the code filled in. Each browser runs its own simulation with sample readings and a silent transport.
 
 ## Features
 
@@ -27,7 +31,7 @@ kTone listens to your voice and shows in real time which note you are singing, h
 
 ## Android
 
-The APK includes the tuner UI, audio worklet and Rust/WebAssembly detector. It works offline from the first launch on Android 8.0 or newer with an up-to-date Android System WebView. Tap Start and allow microphone access to tune. Leaving the app stops the microphone and drone.
+The APK includes both modes, the audio worklet and Rust/WebAssembly detector. It works offline from the first launch on Android 8.0 or newer with an up-to-date Android System WebView. Tap Start and allow microphone access to tune. Leaving the app stops the microphone and drone.
 
 To build an installable debug APK, install Docker with Compose, JDK 17 or 21 and the Android SDK (platform 35 and build-tools 34.0.0). Point `ANDROID_HOME` at the SDK and run from the repository root:
 

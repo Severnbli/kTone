@@ -14,7 +14,7 @@ BRAND = ROOT / "assets" / "brand"
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "web" / "public" / "icons"
 
 # Background of the rounded app icon, sampled from assets/brand/icon.png.
-BACKGROUND = (30, 11, 73, 255)
+BACKGROUND = (12, 22, 39, 255)
 
 
 def trim(img: Image.Image) -> Image.Image:
@@ -60,6 +60,11 @@ def main() -> None:
     banner = trim(Image.open(BRAND / "banner.png").convert("RGBA"))
     banner.thumbnail((1200, 1200), Image.LANCZOS)
     banner.save(BRAND / "banner-readme.png", optimize=True)
+
+    if len(sys.argv) == 1:
+        # Keep the mark inside the adaptive icon safe area, including its corners.
+        foreground = ROOT / "android/app/src/main/res/drawable-nodpi/launcher_foreground.png"
+        square(symbol, pad=0.56).resize((512, 512), Image.LANCZOS).save(foreground, optimize=True)
 
     for path in sorted(OUT.iterdir()):
         print(path)

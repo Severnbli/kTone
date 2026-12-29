@@ -18,14 +18,14 @@ test('imports a local score offline and reopens it after reload', async ({ page,
   await context.setOffline(true);
   await page.reload();
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  await button('Партитуры').click();
+  await page.getByRole('tab', { name: 'Практика' }).click();
   const file = page.getByLabel('Импорт MusicXML / MXL / MIDI / MuseScore');
   await expect(file).toBeEnabled();
   await file.setInputFiles('src/score/fixtures/entries.musicxml');
   await button('Сохранить').click();
   await expect(page.getByLabel('Партия')).toHaveValue('P1');
   await page.reload();
-  await button('Партитуры').click();
+  await page.getByRole('tab', { name: 'Практика' }).click();
   await button('First entries').click();
   await page.getByLabel('Партия').selectOption('P2');
   await expect(page.getByLabel('Партия')).toHaveValue('P2');
@@ -36,12 +36,13 @@ test('plays the selected bar, follows the cursor and pauses with the microphone 
 }) => {
   await page.goto('/');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  await button('Партитуры').click();
+  await page.getByRole('tab', { name: 'Практика' }).click();
   const file = page.getByLabel('Импорт MusicXML / MXL / MIDI / MuseScore');
   await expect(file).toBeEnabled();
   await file.setInputFiles('src/score/fixtures/entries.musicxml');
   await button('Сохранить').click();
   await expect(page.getByText('фа♯¹')).toBeVisible();
+  await page.getByText('Настройки воспроизведения').click();
   await page.getByLabel('Полутоны').selectOption('12');
   await expect(page.getByText('фа♯²')).toBeVisible();
   await page.getByLabel('Повтор').check();
@@ -51,10 +52,18 @@ test('plays the selected bar, follows the cursor and pauses with the microphone 
   await button('Микрофон').click();
   await expect(page.getByTestId('cents-gauge')).toBeVisible();
   await expect(page.getByTestId('note-name')).toHaveText('ля');
+  await expect(button('Воспроизвести')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel('Позиция')).toBeInViewport({ ratio: 1 });
   await button('Воспроизвести').click();
   const position = page.getByLabel('Позиция');
   await expect.poll(async () => Number(await position.inputValue())).toBeGreaterThan(1.4);
-  await button('Пауза').click();
+  await page.getByRole('tab', { name: 'Тюнер' }).click();
+  await expect(page.getByTestId('start-stop')).toHaveText('Начать');
+  const paused = await position.inputValue();
+  await page.getByRole('tab', { name: 'Практика' }).click();
+  await expect(position).toHaveValue(paused);
+  await expect(button('Воспроизвести')).toBeVisible();
+  await expect(button('Микрофон')).toHaveAttribute('aria-pressed', 'false');
   await page.getByText('Отчёт', { exact: false }).click();
   await expect(page.getByText(/Голос .*%/).first()).toBeVisible();
   await button('Удалить').click();
@@ -62,13 +71,13 @@ test('plays the selected bar, follows the cursor and pauses with the microphone 
   const value = await position.inputValue();
   await expect(position).toHaveValue(value);
   await expect(page.getByText('Такт 2')).toBeVisible();
-  await button('Тюнер').click();
+  await page.getByRole('tab', { name: 'Тюнер' }).click();
   await expect(page.getByTestId('start-stop')).toBeVisible();
 });
 
 test('imports a MIDI file by signature and shows its part', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Партитуры' }).click();
+  await page.getByRole('tab', { name: 'Практика' }).click();
   const file = page.getByLabel('Импорт MusicXML / MXL / MIDI / MuseScore');
   await expect(file).toBeEnabled();
   await file.setInputFiles({
@@ -88,7 +97,7 @@ test('recovers from a broken score and plays in phone landscape', async ({ page 
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  await button('Партитуры').click();
+  await page.getByRole('tab', { name: 'Практика' }).click();
   const file = page.getByLabel('Импорт MusicXML / MXL / MIDI / MuseScore');
   await file.setInputFiles({
     name: 'broken.mid',
@@ -99,6 +108,8 @@ test('recovers from a broken score and plays in phone landscape', async ({ page 
   await file.setInputFiles('src/score/fixtures/entries.musicxml');
   await button('Сохранить').click();
   await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(button('Воспроизвести')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel('Позиция')).toBeInViewport({ ratio: 1 });
   await button('Воспроизвести').click();
   await expect
     .poll(async () => Number(await page.getByLabel('Позиция').inputValue()))

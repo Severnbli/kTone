@@ -351,6 +351,16 @@ describe('PitchEngine input device', () => {
     expect(deviceOf(1)).toBe('usb-1');
   });
 
+  it('cancels a device restart when the singer leaves during teardown', async () => {
+    const { engine, mic } = setup();
+    await engine.start(settings);
+    const switching = engine.setDevice('usb-1');
+    await engine.stop();
+    await switching;
+    expect(mic.startMic).toHaveBeenCalledOnce();
+    expect(engine.running).toBe(false);
+  });
+
   it('restarts the mic session on a device change while running', async () => {
     const { engine, mic, store, states, deviceOf } = setup();
     await engine.start(settings);

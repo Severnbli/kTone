@@ -12,7 +12,7 @@ it('imports, names, reopens and removes a local score', async () => {
   vi.mocked(importScore).mockResolvedValue(importMusicXml(new TextEncoder().encode(entries)));
   render(<App />);
   const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-  click('Партитуры');
+  fireEvent.click(screen.getByRole('tab', { name: 'Практика' }));
   const file = screen.getByLabelText('Импорт MusicXML / MXL / MIDI / MuseScore');
   await waitFor(() => expect(file).toBeEnabled());
   fireEvent.change(file, { target: { files: [new File([entries], 'test.xml')] } });
@@ -21,10 +21,13 @@ it('imports, names, reopens and removes a local score', async () => {
   await screen.findByText('Duet');
   fireEvent.change(screen.getByLabelText('Партия'), { target: { value: 'P2' } });
   expect(screen.getByLabelText('Партия')).toHaveValue('P2');
-  click('Тюнер');
+  fireEvent.click(screen.getByRole('tab', { name: 'Тюнер' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Практика' }));
+  expect(screen.getByLabelText('Партия')).toHaveValue('P2');
   click('Партитуры');
   fireEvent.click(await screen.findByRole('button', { name: 'Duet' }));
   await screen.findByRole('heading', { name: 'Duet' });
+  expect(screen.getByLabelText('Партия')).toHaveValue('P2');
   click('Партитуры');
   fireEvent.click(await screen.findByRole('button', { name: 'Удалить Duet' }));
   click('Удалить');

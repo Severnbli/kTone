@@ -13,6 +13,7 @@ See [decisions](decisions.md) for commands, results and limitations.
 | M2 | PR [#28](https://github.com/Severnbli/kTone/pull/28) | `ab1b03a` adds bounded storage, `ac073d2` connects offline import, `083f1c0` adds the audio scheduler and `328eb15` connects the practice screen. Lint, 443 web tests, build and 35 Playwright tests passed. Next M3 solo scoring and reports. |
 | M3 | PR [#29](https://github.com/Severnbli/kTone/pull/29) | Solo scoring and local reports. |
 | M4 | PR [#30](https://github.com/Severnbli/kTone/pull/30) | MIDI, MuseScore and Android selection. Two matched fixtures across five extensions. Android playback and cold launch verified. Physical microphone routing and interruption checks pending. |
+| Studio redesign | PR [#31](https://github.com/Severnbli/kTone/pull/31) | Two modes, shared Party previews, new identity and search metadata. Web and APK checks passed. Verified the launcher, built-in mic, tab switching, background interruption and cold relaunch on Samsung SM-S731B. |
 | M5–M7 | Pending | Party work requires the Phase 1 gate. |
 | M8–M9 | Pending | Isolation work requires the Phase 2 gate. |
 
@@ -23,6 +24,16 @@ the new commit range and local results. Continue even if earlier PRs are open.
 Do not watch, poll or wait for GitHub Actions workflows, CI checks or PR status.
 The owner handles merges.
 Use the original roadmap below for feature scope.
+
+## Studio redesign – between M4 and M5
+
+- Open Tuner by default. Give Tuner and Practice equal tabs, shared settings and a responsive layout in Russian and English. Practice starts with the local library. Give the notation, transport and live feedback priority during rehearsal.
+- Stop capture and drone, pause playback and release wake locks on mode changes. Preserve the current score, position, controls and latest report in memory. Resume explicitly. A reload starts in Tuner with the saved library intact.
+- Apply ink blue, warm ivory, electric blue controls, bold numerals and fine staff lines across both themes. Keep the pitch accuracy colors. Refresh the logo, PWA and Android icons, launch colors and social preview.
+- Describe the tuner and file-based practice in the searchable HTML, page title, descriptions, structured data, share cards and manifest. Preserve the configurable canonical origin, sitemap and offline support. Keep the development preview out of production builds.
+- Prototype Party from both tabs with simulated host and guest views. Cover invitations, readiness, microphone status, per-singer tuning, shared score practice, part assignments, reconnection and leaving. The host switches the entire room between modes, retaining paused rehearsal state. Guests follow the host. Live rooms require M5–M7 and the Phase 1 gate.
+- Run the preview at `/party.html` on the Vite development server. The QR and room code open a local simulation. The production PWA and APK exclude this entry point.
+- Verify keyboard access, small screens and landscape, both themes, offline import, audio shutdown and session restoration. Run web and Android checks and record outstanding physical device checks.
 
 ## Implementation roadmap for a coding agent
 
@@ -152,6 +163,7 @@ Deploy a small room server separately or as an optional Docker Compose profile, 
 Implement:
 - create room, human-readable room code, QR containing a join URL/token; join as guest with display name.
 - Host/conductor permissions, assign vocal parts, ready state, list participants and per-input status, remove participants, start/pause/seek/loop/tempo/transposition controls, end session.
+- Make Tuner and Practice room modes. The host switches the group together. Include mode and paused score state in room snapshots. Preserve membership, assignments and reports across switches. In Tuner, display each input's note, cents and confidence without requiring a score. In Practice, require a validated score and synchronize its transport.
 - Support several singers on one part, conductor as non-singer, part selection per microphone and reconnect without duplicate identity.
 - Use cryptographically random session tokens and sufficient-entropy room identifiers, separate host credential, rate-limit code guesses. A room code is not an unlimited authorization token.
 - Server is authority for transport state, membership and score revision. No permanent account database required. Guest access is ephemeral.

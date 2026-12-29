@@ -4,21 +4,21 @@ const SITE = 'https://ktone.severnbli.dev';
 
 test('the head carries title, description, canonical and link preview tags', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle(/^kTone – Оффлайн тюнер для голоса/);
+  await expect(page).toHaveTitle(/^kTone – Тюнер для голоса и пение по нотам/);
   const title = await page.title();
   expect(title.length).toBeLessThanOrEqual(65);
 
   const description = await page.locator('meta[name="description"]').getAttribute('content');
-  expect(description).toMatch(/^Оффлайн тюнер для вокалистов/);
+  expect(description).toMatch(/^Тюнер для вокалистов/);
   expect(description?.length).toBeGreaterThan(120);
   expect(description?.length).toBeLessThanOrEqual(160);
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
     'content',
-    /^Оффлайн тюнер для вокалистов/,
+    /MusicXML.*MXL.*MIDI.*MuseScore/,
   );
   await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute(
     'content',
-    /^Оффлайн тюнер для вокалистов/,
+    /MusicXML.*MXL.*MIDI.*MuseScore/,
   );
 
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${SITE}/`);
@@ -37,11 +37,16 @@ test('the head carries title, description, canonical and link preview tags', asy
   expect(data['@type']).toBe('WebApplication');
   expect(data.url).toBe(`${SITE}/`);
   expect(data.description).toBe(description);
+  expect(data.featureList.join(' ')).toMatch(/MusicXML.*MXL.*MIDI.*MuseScore/);
+  expect(data.featureList.join(' ')).toContain('центах');
   expect(data.sameAs).toBe('https://github.com/Severnbli/kTone');
   expect(data.isBasedOn['@type']).toBe('SoftwareSourceCode');
   expect(data.isBasedOn.codeRepository).toBe('https://github.com/Severnbli/kTone');
   expect(data.license).toContain('gpl-3.0');
 
+  const manifest = await (await page.request.get('/manifest.webmanifest')).json();
+  expect(manifest.name).toContain('пение по нотам');
+  expect(manifest.description).toContain('MusicXML');
   // The preview image is served as a real PNG.
   const image = await page.request.get('/og-image.png');
   expect(image.ok()).toBe(true);
@@ -50,8 +55,9 @@ test('the head carries title, description, canonical and link preview tags', asy
 
 test('the static fallback is in the HTML and replaced by the app', async ({ page }) => {
   const html = await (await page.request.get('/')).text();
+  expect(html).toContain('MusicXML, MXL, MIDI или MuseScore');
   expect(html).toContain('class="seo-fallback"');
-  expect(html).toContain('<h1>kTone – тюнер для голоса</h1>');
+  expect(html).toContain('<h1>kTone – тюнер для голоса и пение по нотам</h1>');
   expect(html).toContain('<a href="https://github.com/Severnbli/kTone">');
 
   await page.goto('/');
@@ -66,7 +72,9 @@ test('the static fallback is in the HTML and replaced by the app', async ({ page
 test('the fallback stays visible if the application script fails to load', async ({ page }) => {
   await page.route('**/assets/*.js', (route) => route.abort());
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('kTone – тюнер для голоса');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'kTone – тюнер для голоса и пение по нотам',
+  );
   await expect(page.locator('.seo-fallback li').first()).toBeVisible();
 });
 
@@ -75,7 +83,9 @@ test.describe('without JavaScript', () => {
 
   test('the fallback describes the app and asks for JavaScript', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('kTone – тюнер для голоса');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'kTone – тюнер для голоса и пение по нотам',
+    );
     await expect(page.locator('.seo-fallback li').first()).toBeVisible();
     // Chromium's disabled-JS emulation does not render <noscript> like a real
     // no-JS browser, so check the markup rather than its visibility.

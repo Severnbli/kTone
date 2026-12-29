@@ -57,8 +57,8 @@ function readPalette(el: HTMLElement): Palette {
     tonicText: v('--curve-tonic-text', '#888'),
     text: v('--muted', '#888'),
     band: v('--curve-band', '#22a55926'),
-    target: v('--curve-target', '#b794ff'),
-    targetBand: v('--curve-target-band', '#b794ff29'),
+    target: v('--curve-target', '#83b4ff'),
+    targetBand: v('--curve-target-band', '#83b4ff29'),
     zones: {
       green: v('--zone-green', ZONE_COLORS.green),
       yellow: v('--zone-yellow', ZONE_COLORS.yellow),

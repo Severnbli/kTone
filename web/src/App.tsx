@@ -17,7 +17,15 @@ import { ClefGlyph, ClefPicker } from './components/ClefPicker';
 import { CLEF_LABEL_KEY } from './components/clefLabels';
 import { DroneControls } from './components/DroneControls';
 import { SOURCE_URL } from './buildInfo';
-import { ChevronDownIcon, GearIcon, GitHubIcon, MicIcon, StopIcon } from './components/icons';
+import {
+  ChevronDownIcon,
+  GearIcon,
+  GitHubIcon,
+  MicIcon,
+  StopIcon,
+  DroneIcon,
+  ScoreIcon,
+} from './components/icons';
 import { KeyPicker } from './components/KeyPicker';
 import { DebugOverlay } from './components/DebugOverlay';
 import { LevelMeter } from './components/LevelMeter';
@@ -309,6 +317,7 @@ function Main({
                 document.getElementById(next + '-tab')?.focus();
               }}
             >
+              {item === 'tuner' ? <DroneIcon /> : <ScoreIcon />}
               {t[item]}
             </button>
           ))}

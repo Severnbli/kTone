@@ -23,7 +23,7 @@ export function needlePercent(cents: number): number {
   return 50 + (c / GAUGE_RANGE) * 50;
 }
 
-/** Dark ("stage") theme zone colors; the CSS tokens `--zone-*` are the source of truth. */
+/** Dark studio theme zone colors; the CSS tokens `--zone-*` are the source of truth. */
 export const ZONE_COLORS: Record<Zone, string> = {
   green: '#3ee6a0',
   yellow: '#ffc94d',

@@ -25,14 +25,14 @@ SOCIAL_OUT = BRAND / "social-preview.png"
 SIZE = (1200, 630)
 SOCIAL_SIZE = (1280, 640)
 # Same background as the app icon and the manifest theme color.
-BACKGROUND = (30, 11, 73)
-TEXT = (255, 255, 255)
-MUTED = (196, 188, 226)
+BACKGROUND = (12, 22, 39)
+TEXT = (255, 253, 247)
+MUTED = (178, 191, 209)
 
-TITLE = "Тюнер для голоса"
-SUBTITLE = "Нота, центы и тональность в реальном времени"
-SOCIAL_TITLE = "Pitch detector for singers"
-SOCIAL_SUBTITLE = "Note, cents and key-aware notation in real time"
+TITLE = "Тюнер и пение по нотам"
+SUBTITLE = "Проверяйте высоту голоса и разучивайте свою партию"
+SOCIAL_TITLE = "Voice tuner and score practice"
+SOCIAL_SUBTITLE = "Check your pitch and rehearse your part"
 
 FONT_DIRS = (
     "/usr/share/fonts/truetype/dejavu",
@@ -76,8 +76,8 @@ def main() -> None:
     parser.add_argument("--font-regular", help="regular TTF/OTF with Cyrillic for the subtitle")
     args = parser.parse_args()
 
-    bold = ImageFont.truetype(args.font or find_font(BOLD_CANDIDATES), 64)
-    regular = ImageFont.truetype(args.font_regular or find_font(REGULAR_CANDIDATES), 36)
+    bold = ImageFont.truetype(args.font or find_font(BOLD_CANDIDATES), 56)
+    regular = ImageFont.truetype(args.font_regular or find_font(REGULAR_CANDIDATES), 33)
 
     size, title, subtitle = (
         (SOCIAL_SIZE, SOCIAL_TITLE, SOCIAL_SUBTITLE) if args.social else (SIZE, TITLE, SUBTITLE)
@@ -86,13 +86,13 @@ def main() -> None:
 
     canvas = Image.new("RGB", size, BACKGROUND)
     banner = trim(Image.open(BRAND / "banner.png").convert("RGBA"))
-    width = 900
+    width = 740
     banner = banner.resize((width, round(banner.height * width / banner.width)), Image.LANCZOS)
-    top = 122
+    top = 105
     canvas.paste(banner, ((size[0] - width) // 2, top), banner)
 
     draw = ImageDraw.Draw(canvas)
-    y = centered_text(draw, size[0], top + banner.height + 70, title, bold, TEXT)
+    y = centered_text(draw, size[0], top + banner.height + 68, title, bold, TEXT)
     centered_text(draw, size[0], y + 28, subtitle, regular, MUTED)
 
     # A palette keeps the flat-color image small (well under 150 KB).

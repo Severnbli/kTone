@@ -1,14 +1,14 @@
 {
-  "name": "kTone – умный тюнер для вокалистов",
+  "name": "kTone – тюнер и пение по нотам",
   "short_name": "kTone",
-  "description": "Определение высоты голоса в реальном времени: нота, центы, тональность, нотный стан.",
+  "description": "Проверяйте высоту голоса и разучивайте вокальные партии по файлам MusicXML, MIDI и MuseScore.",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0B0918",
-  "theme_color": "#1E0B49",
+  "background_color": "#0C1627",
+  "theme_color": "#0C1627",
   "icons": [
     {
       "src": "icons/icon-192.png",

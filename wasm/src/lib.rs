@@ -178,6 +178,12 @@ impl Analyzer {
         self.tracker.drone_leak()
     }
 
+    /// Switch suggestion for the most recent frame (-1 bass, 1 standard, 0 neither).
+    #[wasm_bindgen(getter, js_name = rangeHint)]
+    pub fn range_hint(&self) -> i8 {
+        self.tracker.range_hint()
+    }
+
     /// Estimated background noise floor (linear RMS), 0 while it is still
     /// being measured. Updated on every `process` call, pitched or not.
     #[wasm_bindgen(getter, js_name = noiseFloor)]

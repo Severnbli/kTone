@@ -76,15 +76,10 @@
 //! unpitched frames are seen it is `rms_threshold`. See
 //! [`PitchTracker::noise_floor`] and [`PitchTracker::gate`].
 //!
-//! Low range: the default frame (2048 samples) holds barely two periods of
-//! G1 (49 Hz), too few for a clear estimate, and the default `min_hz` stops
-//! just above C♯2 (70 Hz). [`TrackerConfig::low_range`] lowers `min_hz` to
-//! [`LOW_RANGE_MIN_HZ`] for a tracker built with a [`LOW_RANGE_FRAME_SIZE`]
-//! frame (4 periods of G1), whose longest lag (23 Hz) also keeps notes under
-//! the floor from being folded onto a wrong one. The short window then is
-//! 2048 samples, used from about 94 Hz up; leaps are still checked on the
-//! full frame, so a new note shows about 40 ms later than in the default
-//! mode (see `core/tests/pitch_latency.rs`).
+//! Low range keeps the 2048-sample frame but searches lags up to 1280
+//! samples, enough to distinguish G1 from sub-floor E1 and F1 at 48 kHz.
+//! The high-pitch path uses the newest 768 samples. The upper limit is the
+//! midpoint between C5 and C♯5 at the selected tuning reference.
 
 mod fft;
 
@@ -92,8 +87,10 @@ use fft::Fft;
 
 /// Lowest accepted frequency in low range mode: below G1 (49 Hz) with margin.
 pub const LOW_RANGE_MIN_HZ: f32 = 45.0;
-/// Frame size for low range mode: four periods of G1 at 48 kHz.
-pub const LOW_RANGE_FRAME_SIZE: usize = 4096;
+/// Both modes consume the same number of input samples.
+pub const LOW_RANGE_FRAME_SIZE: usize = 2048;
+const BASS_LAG: usize = 1280;
+const BASS_SHORT_WINDOW: usize = LOW_RANGE_FRAME_SIZE - BASS_LAG;
 
 /// Key-maxima threshold `k` from the MPM paper.
 const KEY_MAX_THRESHOLD: f64 = 0.9;
@@ -106,7 +103,7 @@ const SILENCE_RMS: f64 = 1e-7;
 const MAX_FRAME_SIZE: usize = 1 << 18;
 /// Smallest frame the detector can work with.
 const MIN_FRAME_SIZE: usize = 8;
-/// Smallest half frame [`PitchTracker`] uses as a short window.
+/// Smallest short frame [`PitchTracker`] uses as a short window.
 const MIN_SHORT_FRAME: usize = 256;
 
 /// Number of consecutive frames an octave jump must persist before it is accepted.
@@ -159,7 +156,7 @@ pub const SWING_TURN: f64 = 0.2;
 /// between, and an onset may land on a scoop or a vibrato crest, neither of
 /// which is the note the singer holds.
 pub const LEAP_TRANSIT_FRAMES: usize = 3;
-/// The short (half-frame) window is used for pitches with at least this many
+/// The short window is used for pitches with at least this many
 /// periods in it, so the lag search keeps a wide margin below its limit
 /// (187.5 Hz, about F♯3, for 1024 samples at 48 kHz).
 pub const SHORT_WINDOW_PERIODS: f64 = 4.0;
@@ -254,7 +251,7 @@ pub struct Residual {
 pub struct Mpm {
     sample_rate: f64,
     frame_size: usize,
-    /// Largest lag searched (`frame_size / 2`). The NSDF is computed up to `max_lag + 1`.
+    /// Largest lag searched. The NSDF is computed up to `max_lag + 1`.
     max_lag: usize,
     /// `false` when the frame size or sample rate makes detection impossible.
     usable: bool,
@@ -278,11 +275,14 @@ impl Mpm {
     /// The lowest detectable frequency is `2 * sample_rate / frame_size`
     /// (about 47 Hz for 2048 samples at 48 kHz).
     pub fn new(sample_rate: f32, frame_size: usize) -> Self {
+        Self::with_lag(sample_rate, frame_size, frame_size / 2)
+    }
+
+    fn with_lag(sample_rate: f32, frame_size: usize, max_lag: usize) -> Self {
         let sr = sample_rate as f64;
         let usable =
             sr.is_finite() && sr > 0.0 && (MIN_FRAME_SIZE..=MAX_FRAME_SIZE).contains(&frame_size);
         let (n, max_lag, fft_size) = if usable {
-            let max_lag = frame_size / 2;
             // Zero padding to >= frame_size + max_lag + 1 keeps the circular
             // autocorrelation exact for every lag we read.
             let fft_size = (frame_size + max_lag + 1).next_power_of_two();
@@ -364,7 +364,7 @@ impl Mpm {
     /// Works on the frame of the last `detect` call and returns `None` if it
     /// did not return `Some`. Partials outside `(0, 0.45 * sample_rate)` and
     /// beyond the first four are ignored. Also `None` when nothing can be
-    /// fitted, the lag is outside `1..=frame_size / 2` or the fit is
+    /// fitted, the lag is outside the search range or the fit is
     /// degenerate. Does not allocate.
     pub fn periodic_residual(&mut self, partials_hz: &[f64], lag: f64) -> Option<Residual> {
         const MAX: usize = DRONE_PARTIALS.len();
@@ -439,10 +439,10 @@ impl Mpm {
 
     /// [`Residual`] of the last successful [`Self::periodic_residual`] fit at
     /// another lag (e.g. half the period, to tell a voice an octave above the
-    /// drone). `None` without such a fit or for a lag outside `1..frame/2`.
+    /// drone). `None` without such a fit or for a lag outside the search range.
     pub fn residual_at(&self, lag: f64) -> Option<Residual> {
         let n = self.frame_size;
-        if !(self.has_residual && lag.is_finite() && lag >= 1.0 && lag <= (n / 2) as f64) {
+        if !(self.has_residual && lag.is_finite() && lag >= 1.0 && lag <= self.max_lag as f64) {
             return None;
         }
         // NSDF-style correlation of the residual at the (fractional) lag,
@@ -676,6 +676,8 @@ fn solve<const R: usize, const C: usize>(a: &mut [[f64; C]; R], dim: usize) -> O
 pub struct TrackerConfig {
     /// Lowest accepted frequency (default ~70 Hz, below E2 with margin).
     pub min_hz: f32,
+    /// Use the bass search and the reference-relative C5 ceiling.
+    pub low_range: bool,
     /// Highest accepted frequency (default ~1400 Hz, above C6 with margin).
     pub max_hz: f32,
     /// Frames with clarity below this are treated as unpitched.
@@ -704,7 +706,7 @@ pub struct TrackerConfig {
     /// unsettled note before the neighbor is shown (clamped to `1..=255`).
     /// [`TrackerConfig::for_hop`] sizes it to [`SWITCH_DWELL_SECS`].
     pub switch_dwell: usize,
-    /// Analyze only the newest half of the frame while the pitch is high
+    /// Analyze only the newest short window while the pitch is high
     /// enough (see the module docs).
     pub short_window: bool,
     /// Vibrato-center window in frames (clamped to `1..=255`). The default fits
@@ -757,13 +759,14 @@ impl TrackerConfig {
         config
     }
 
-    /// Low range mode (see the module docs): `min_hz` becomes
+    /// Low range mode (see the module docs): G1 through C5, `min_hz` becomes
     /// [`LOW_RANGE_MIN_HZ`], and `drone_confirm` is raised so that, as with
     /// the default frame, it outlasts a glitch staying in a `frame_size`
     /// frame for `frame_size / hop` frames. Use with a frame of at least
     /// [`LOW_RANGE_FRAME_SIZE`] samples.
     pub fn low_range(mut self, frame_size: usize, hop: usize) -> Self {
         self.min_hz = LOW_RANGE_MIN_HZ;
+        self.low_range = true;
         if hop > 0 {
             let frames = frame_size.div_ceil(hop).saturating_add(1);
             self.drone_confirm = self.drone_confirm.max(frames).min(MAX_DRONE_FRAMES);
@@ -784,6 +787,7 @@ impl Default for TrackerConfig {
     fn default() -> Self {
         Self {
             min_hz: 70.0,
+            low_range: false,
             max_hz: 1400.0,
             clarity_threshold: 0.8,
             rms_threshold: 0.005,
@@ -851,7 +855,7 @@ enum DroneCheck {
 /// Allocates only in `new`; `process` must not allocate.
 pub struct PitchTracker {
     mpm: Mpm,
-    /// Detector for the newest half of the frame, see the module docs.
+    /// Detector for the newest short window, see the module docs.
     short: Option<Mpm>,
     /// Lowest pitch (Hz) analyzed with `short`.
     short_min_hz: f64,
@@ -891,6 +895,8 @@ pub struct PitchTracker {
     drone_hz: f64,
     drone_filter: bool,
     drone_leak: bool,
+    range_hint: i8,
+    bass_probe: Option<Mpm>,
     /// Frames since drone leakage was last seen (saturating).
     since_leak: usize,
     /// Drone-pitched frames judged as voice in a row, see `drone_confirm`.
@@ -996,16 +1002,25 @@ impl PitchTracker {
     pub fn new(sample_rate: f32, frame_size: usize, config: TrackerConfig) -> Self {
         let window = config.median_window.clamp(1, MAX_MEDIAN_WINDOW);
         let center_window = config.center_window.clamp(1, MAX_CENTER_WINDOW);
-        let half = frame_size / 2;
-        let short = if config.short_window && half >= MIN_SHORT_FRAME {
-            Some(Mpm::new(sample_rate, half)).filter(|m| m.usable)
+        let bass = config.low_range && frame_size == LOW_RANGE_FRAME_SIZE;
+        let short_size = if bass {
+            BASS_SHORT_WINDOW
+        } else {
+            frame_size / 2
+        };
+        let short = if config.short_window && short_size >= MIN_SHORT_FRAME {
+            Some(Mpm::new(sample_rate, short_size)).filter(|m| m.usable)
         } else {
             None
         };
         Self {
-            mpm: Mpm::new(sample_rate, frame_size),
+            mpm: if bass {
+                Mpm::with_lag(sample_rate, frame_size, BASS_LAG)
+            } else {
+                Mpm::new(sample_rate, frame_size)
+            },
             short,
-            short_min_hz: SHORT_WINDOW_PERIODS * sample_rate as f64 / half.max(1) as f64,
+            short_min_hz: SHORT_WINDOW_PERIODS * sample_rate as f64 / short_size.max(1) as f64,
             full_frame: true,
             config,
             frame_size,
@@ -1029,6 +1044,9 @@ impl PitchTracker {
             drone_hz: 0.0,
             drone_filter: false,
             drone_leak: false,
+            range_hint: 0,
+            bass_probe: (!config.low_range && frame_size == LOW_RANGE_FRAME_SIZE)
+                .then(|| Mpm::with_lag(sample_rate, frame_size, BASS_LAG)),
             since_leak: usize::MAX,
             drone_voice_run: 0,
             noise: NoiseFloor::new(&config),
@@ -1089,11 +1107,18 @@ impl PitchTracker {
         self.drone_leak
     }
 
+    /// Direction of the last clear out-of-range estimate: -1 for bass,
+    /// 1 for standard and 0 when no switch is indicated.
+    pub fn range_hint(&self) -> i8 {
+        self.range_hint
+    }
+
     /// Process one frame. Returns `None` while silent/unpitched.
     ///
     /// Also returns `None` for a wrong-length frame, non-finite samples or a
     /// non-positive / non-finite `a4_hz`. Never panics.
     pub fn process(&mut self, frame: &[f32], a4_hz: f32) -> Option<TrackedPitch> {
+        self.range_hint = 0;
         self.drone_leak = false;
         self.since_leak = self.since_leak.saturating_add(1);
         // Reset below for every drone-pitched voice frame, so any other frame breaks the run.
@@ -1129,9 +1154,7 @@ impl PitchTracker {
             return self.invalid();
         };
         let clear_enough = est.clarity >= self.config.clarity_threshold;
-        let in_range =
-            est.frequency_hz >= self.config.min_hz && est.frequency_hz <= self.config.max_hz;
-        if !(clear_enough && in_range) {
+        if !clear_enough || est.frequency_hz > self.config.max_hz {
             return self.invalid();
         }
         let mut est = est;
@@ -1156,6 +1179,19 @@ impl PitchTracker {
             }
             DroneCheck::VoiceOctaveUp if self.drone_filter => est.frequency_hz *= 2.0,
             _ => {}
+        }
+        let pitch = 69.0 + 12.0 * (est.frequency_hz / a4_hz).log2();
+        if est.frequency_hz < self.config.min_hz || (self.config.low_range && pitch >= 72.5) {
+            if !self.drone_leak
+                && !self.config.low_range
+                && (30.5..40.0).contains(&pitch)
+                && est.frequency_hz >= LOW_RANGE_MIN_HZ
+            {
+                self.range_hint = -1;
+            } else if !self.drone_leak && self.config.low_range && (72.5..84.5).contains(&pitch) {
+                self.range_hint = 1;
+            }
+            return self.invalid();
         }
         self.invalid_run = 0;
 
@@ -1205,12 +1241,13 @@ impl PitchTracker {
         self.clear_state();
         self.noise.reset();
         self.invalid_run = 0;
+        self.range_hint = 0;
         self.drone_leak = false;
         self.since_leak = usize::MAX;
         self.drone_voice_run = 0;
     }
 
-    /// Runs the detector on the newest half of the frame when the current
+    /// Runs the detector on the newest short window when the current
     /// pitch allows it, else (or when the short estimate is doubtful) on the
     /// whole frame. See the module docs.
     fn detect(&mut self, frame: &[f32]) -> Option<PitchEstimate> {
@@ -1219,7 +1256,21 @@ impl PitchTracker {
             return Some(est);
         }
         self.full_frame = true;
-        self.mpm.detect(frame)
+        let estimate = self.mpm.detect(frame);
+        // Keep standard tracking on its usual lag range. Probe for an omitted
+        // bass fundamental only when a low estimate could be its octave.
+        if let Some(probe) = &mut self.bass_probe {
+            if estimate.is_none_or(|p| p.frequency_hz < self.config.min_hz * 2.0) {
+                if let Some(bass) = probe.detect(frame) {
+                    if bass.frequency_hz < self.config.min_hz
+                        && bass.clarity >= self.config.clarity_threshold
+                    {
+                        return Some(bass);
+                    }
+                }
+            }
+        }
+        estimate
     }
 
     fn detect_short(&mut self, frame: &[f32]) -> Option<PitchEstimate> {

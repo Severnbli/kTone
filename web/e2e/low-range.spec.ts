@@ -8,14 +8,12 @@ test('low range mode shows G1, which the normal range does not', async ({ page }
   await page.getByTestId('start-stop').click();
   await expect(page.getByTestId('start-stop')).toHaveText('Стоп');
   // Normal range: G1 is under the floor and not shown, nor is its octave G2.
-  await page.waitForTimeout(1500);
+  const hint = page.getByTestId('range-hint');
+  await expect(hint).toBeVisible();
   await expect(page.getByTestId('note-name')).not.toHaveText('соль');
 
-  // Switched on while listening: the session restarts with the long frame.
-  await page.getByRole('button', { name: 'Настройки' }).click();
-  await page.getByRole('switch', { name: 'Низкий диапазон' }).click();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await hint.click();
+  await expect(hint).toHaveCount(0);
   await expect(page.getByTestId('note-name')).toHaveText('соль');
   await expect(page.getByTestId('note-octave')).toHaveText('контроктавы');
 

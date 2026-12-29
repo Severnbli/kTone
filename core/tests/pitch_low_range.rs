@@ -1,4 +1,4 @@
-//! Low range mode: G1 (49 Hz) .. C2 for octavist basses, with a 4096-sample
+//! Low range mode: G1 (49 Hz) .. C2 for octavist basses, with a 2048-sample
 //! frame and `TrackerConfig::low_range`.
 
 use ktone_core::pitch::{
@@ -118,11 +118,11 @@ fn assert_holds(out: &[Option<TrackedPitch>], midi: i32, skip: usize, min_share:
 #[test]
 fn config_lowers_min_hz_and_scales_drone_confirm() {
     let base = TrackerConfig::for_hop(48000.0, HOP);
+    assert_eq!(FRAME, 2048);
     let low = base.low_range(FRAME, HOP);
     assert_eq!(low.min_hz, LOW_RANGE_MIN_HZ);
     assert!(LOW_RANGE_MIN_HZ < midi_to_hz(31.0) as f32 * 0.95);
-    // A glitch stays in a 4096 frame for 8 hops: one more frame than that.
-    assert_eq!(low.drone_confirm, 9);
+    assert_eq!(low.drone_confirm, base.drone_confirm.max(5));
     assert_eq!(low.max_hz, base.max_hz);
     assert_eq!(low.center_window, base.center_window);
     // A smaller frame never lowers the default.
@@ -296,7 +296,7 @@ fn leaps_between_low_and_high_notes_are_followed() {
 #[test]
 fn the_rest_of_the_voice_range_still_works() {
     for sr in RATES {
-        for midi in (40..=84).step_by(4) {
+        for midi in (40..=72).step_by(4) {
             let f = midi_to_hz(midi as f64);
             let signal = synth(sr, 24000, 0.3, BASS_SPECTRA[1], |_| f);
             let mut tracker = low_tracker(sr);
@@ -375,18 +375,64 @@ fn a_flat_g1_is_still_tracked() {
 fn notes_under_the_floor_are_not_shown() {
     // E1 / F1 lie past the longest lag of a 2048 frame (47 Hz at 48 kHz),
     // where the detector picks a wrong lag and shows a wrong note (F♯1 for
-    // F1). The 4096 frame reaches down to 23 Hz, sees the real pitch and
+    // F1). The extended lag search reaches 37.5 Hz, sees the real pitch and
     // rejects it as under the floor.
-    let sr = 48000.0;
-    for midi in [28.0, 29.0] {
-        let f = midi_to_hz(midi);
-        assert!(f < LOW_RANGE_MIN_HZ as f64);
-        for harmonics in &BASS_SPECTRA[1..4] {
-            let signal = synth(sr, 48000, 0.3, harmonics, |_| f);
-            let mut tracker = low_tracker(sr);
-            let out = track(&mut tracker, &signal, FRAME);
-            let wrong: Vec<i32> = out.iter().flatten().map(|p| p.stable_midi).collect();
-            assert!(wrong.is_empty(), "{f:.2} Hz {harmonics:?} showed {wrong:?}");
+    for sr in RATES {
+        for midi in [28.0, 29.0] {
+            let f = midi_to_hz(midi);
+            assert!(f < LOW_RANGE_MIN_HZ as f64);
+            for harmonics in &BASS_SPECTRA[1..4] {
+                let signal = synth(sr, 48000, 0.3, harmonics, |_| f);
+                let mut tracker = low_tracker(sr);
+                let out = track(&mut tracker, &signal, FRAME);
+                let wrong: Vec<i32> = out.iter().flatten().map(|p| p.stable_midi).collect();
+                assert!(wrong.is_empty(), "{f:.2} Hz {harmonics:?} showed {wrong:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn range_suggestions_respect_tuning_and_exclude_out_of_range_notes() {
+    for sr in RATES {
+        for a4 in [432.0, 440.0, 442.0] {
+            for (low, midi, suggestion) in
+                [(false, 31, -1), (true, 73, 1), (true, 72, 0), (true, 29, 0)]
+            {
+                let config = if low {
+                    low_config(sr)
+                } else {
+                    TrackerConfig::for_hop(sr as f32, HOP)
+                };
+                let mut tracker = PitchTracker::new(sr as f32, FRAME, config);
+                let signal = synth(sr, FRAME, 0.3, &[1.0], |_| {
+                    midi_to_hz(midi as f64) * a4 / 440.0
+                });
+                let pitch = tracker.process(&signal, a4 as f32);
+                assert_eq!(pitch.is_some(), midi == 72, "{midi} at {sr} Hz");
+                assert_eq!(tracker.range_hint(), suggestion, "{midi} at {sr} Hz");
+                tracker.process(&[0.0; FRAME], a4 as f32);
+                assert_eq!(tracker.range_hint(), 0);
+            }
+        }
+    }
+}
+
+#[test]
+fn drone_leak_never_suggests_a_switch() {
+    for sr in RATES {
+        for (low, midi) in [(false, 31.0), (true, 73.0)] {
+            let config = if low {
+                low_config(sr)
+            } else {
+                TrackerConfig::for_hop(sr as f32, HOP)
+            };
+            let mut tracker = PitchTracker::new(sr as f32, FRAME, config);
+            let hz = midi_to_hz(midi);
+            tracker.set_drone(Some(hz as f32), true);
+            let signal = synth(sr, FRAME, 0.3, &[1.0], |_| hz);
+            assert!(tracker.process(&signal, 440.0).is_none());
+            assert_eq!(tracker.range_hint(), 0);
         }
     }
 }

@@ -387,6 +387,14 @@ select {
   min-width: 0;
 }
 
+.range-hint {
+  align-self: center;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 0.85rem;
+  flex: none;
+}
+
 .gauge-panel {
   flex: none;
   padding: var(--space-2) var(--space-3) var(--space-1);

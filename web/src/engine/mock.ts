@@ -25,9 +25,10 @@ import { LETTER_PC, keySignature, mod, scaleOf, staffStepFor } from '../music/th
 export const FRAME_SIZE = 2048;
 export const HOP_SIZE = 512;
 /** Frame in low range mode (`LOW_RANGE_FRAME_SIZE` in the core). */
-export const LOW_RANGE_FRAME_SIZE = 4096;
+export const LOW_RANGE_FRAME_SIZE = FRAME_SIZE;
+const BASS_LAG = 1280;
 
-const MIN_HZ = 60;
+const MIN_HZ = 70;
 /** Lowest pitch searched in low range mode (`LOW_RANGE_MIN_HZ` in the core). */
 export const LOW_RANGE_MIN_HZ = 45;
 const MAX_HZ = 1500;
@@ -126,12 +127,14 @@ export function degreeInKey(midi: number, key: KeySpec): number | null {
 export function detectPitch(
   frame: Float32Array,
   sampleRate: number,
-  diff: Float32Array = new Float32Array(frame.length / 2),
+  diff: Float32Array = new Float32Array(BASS_LAG + 1),
   minHz = MIN_HZ,
 ): [number, number] | null {
-  const w = frame.length >> 1;
+  const bass = minHz === LOW_RANGE_MIN_HZ && frame.length === FRAME_SIZE;
+  const w = bass ? frame.length - BASS_LAG : frame.length >> 1;
   const minLag = Math.max(2, Math.floor(sampleRate / MAX_HZ));
-  const maxLag = Math.min(w - 1, Math.ceil(sampleRate / minHz));
+  const maxLag = bass ? BASS_LAG : Math.min(w - 1, Math.ceil(sampleRate / minHz));
+  if (diff.length <= maxLag) return null;
   diff[0] = 1;
   let running = 0;
   for (let tau = 1; tau <= maxLag; tau++) {
@@ -181,6 +184,7 @@ class MockAnalyzer implements Analyzer {
   private readonly droneChecker: DroneChecker;
   private readonly noise: NoiseFloor;
   droneLeak = false;
+  rangeHint = 0;
 
   constructor(
     private readonly sampleRate: number,
@@ -189,7 +193,7 @@ class MockAnalyzer implements Analyzer {
     this.frameSize = lowRange ? LOW_RANGE_FRAME_SIZE : FRAME_SIZE;
     this.minHz = lowRange ? LOW_RANGE_MIN_HZ : MIN_HZ;
     this.droneConfirm = droneConfirm(this.frameSize);
-    this.diff = new Float32Array(this.frameSize / 2);
+    this.diff = new Float32Array(BASS_LAG + 1);
     this.droneChecker = new DroneChecker(sampleRate, this.frameSize);
     this.noise = new NoiseFloor(sampleRate, HOP_SIZE);
     this.tracker = new NoteTracker(sampleRate, HOP_SIZE);
@@ -224,6 +228,7 @@ class MockAnalyzer implements Analyzer {
       throw new Error(`frame.length must be ${this.frameSize}, got ${frame.length}`);
     }
     this.droneLeak = false;
+    this.rangeHint = 0;
     this.sinceLeak++;
     // Set again below for a drone-pitched frame, so any other frame breaks the run.
     const voiceRun = this.droneVoiceRun;
@@ -234,7 +239,11 @@ class MockAnalyzer implements Analyzer {
     if (hasSilentEdge(frame)) return this.unpitched();
     const loudEnough = rms >= this.noise.gate;
     // The detector runs below the gate too, so a quiet clear pitch is not learned as noise.
-    const pitch = detectPitch(frame, this.sampleRate, this.diff, this.minHz);
+    let pitch = detectPitch(frame, this.sampleRate, this.diff, this.minHz);
+    if (this.minHz === MIN_HZ && (!pitch || pitch[0] < MIN_HZ * 2)) {
+      const bass = detectPitch(frame, this.sampleRate, this.diff, LOW_RANGE_MIN_HZ);
+      if (bass && bass[0] < MIN_HZ) pitch = bass;
+    }
     // A dropout makes the frame quieter than the room: not learned as noise.
     if (!hasSilentRun(frame)) this.noise.push(rms, pitch !== null);
     if (!loudEnough || !pitch) return this.unpitched();
@@ -258,6 +267,22 @@ class MockAnalyzer implements Analyzer {
       } else if (verdict === 'voiceOctaveUp' && this.droneFilter && 2 * frequencyHz <= MAX_HZ) {
         frequencyHz *= 2;
       }
+    }
+    const rawMidi = 69 + 12 * Math.log2(frequencyHz / this.settings.a4Hz);
+    const low = this.minHz === LOW_RANGE_MIN_HZ;
+    if (frequencyHz < this.minHz || (low && rawMidi >= 72.5)) {
+      if (
+        !this.droneLeak &&
+        !low &&
+        rawMidi >= 30.5 &&
+        rawMidi < 40 &&
+        frequencyHz >= LOW_RANGE_MIN_HZ
+      ) {
+        this.rangeHint = -1;
+      } else if (!this.droneLeak && low && rawMidi >= 72.5 && rawMidi < 84.5) {
+        this.rangeHint = 1;
+      }
+      return this.unpitched();
     }
     const tracked = this.tracker.push(frequencyHz, this.settings.a4Hz);
     const { stableMidi, midi, centerMidi } = tracked;
@@ -295,6 +320,7 @@ class MockAnalyzer implements Analyzer {
   dispose(): void {
     this.tracker.reset();
     this.droneLeak = false;
+    this.rangeHint = 0;
     this.sinceLeak = Infinity;
     this.droneVoiceRun = 0;
     this.noise.reset();

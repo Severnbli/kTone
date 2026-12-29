@@ -12,6 +12,8 @@ Open **Practice** to import a MusicXML, MXL, MIDI or MuseScore file. Choose a pa
 
 ![Tuner on desktop and score practice on a phone](assets/brand/promo.png)
 
+For the development-only Party preview, start the Vite server and open [party.html](http://localhost:5173/party.html). Choose either tab, open Party and create a room or join with `KT4028`. Use the view selector to switch between the host and individual singers. The invitation QR opens the same demo with the code filled in. Each browser runs its own simulation with sample readings and a silent transport.
+
 ## Features
 
 - Real-time note, frequency and cents deviation with green / yellow / red hit zones

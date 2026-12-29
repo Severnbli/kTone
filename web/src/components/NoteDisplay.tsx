@@ -23,14 +23,16 @@ export function NoteDisplay({ store, naming, degreeStyle, hint, target = null }:
   // The frequency changes every frame: write it straight to the DOM, throttled.
   useEffect(() => {
     let last = -Infinity;
-    return store.subscribeFrame((frame) => {
+    const update = (frame: PitchStore['latest']) => {
       const el = hzRef.current;
       if (!el) return;
       const now = performance.now();
       if (frame && now - last < HZ_REFRESH_MS) return;
-      last = now;
+      last = frame ? now : -Infinity;
       el.textContent = frame ? frame.frequencyHz.toFixed(1) : '–';
-    });
+    };
+    if (store.latest) update(store.latest);
+    return store.subscribeFrame(update);
   }, [store]);
 
   const f = snap ? formatNote(snap.note, naming, lang) : null;

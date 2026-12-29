@@ -17,15 +17,8 @@ import { ClefGlyph, ClefPicker } from './components/ClefPicker';
 import { CLEF_LABEL_KEY } from './components/clefLabels';
 import { DroneControls } from './components/DroneControls';
 import { SOURCE_URL } from './buildInfo';
-import {
-  ChevronDownIcon,
-  GearIcon,
-  GitHubIcon,
-  MicIcon,
-  StopIcon,
-  DroneIcon,
-  ScoreIcon,
-} from './components/icons';
+import { ChevronDownIcon, GearIcon, GitHubIcon, MicIcon, StopIcon } from './components/icons';
+import { Brand, ModeTabs, type Mode } from './components/ModeTabs';
 import { KeyPicker } from './components/KeyPicker';
 import { DebugOverlay } from './components/DebugOverlay';
 import { LevelMeter } from './components/LevelMeter';
@@ -165,7 +158,7 @@ function Main({
     setDroneHz(hz);
   }, []);
   const [practice, setPractice] = useState<{ id: number; score: Score } | null>(null);
-  const [mode, setMode] = useState<'tuner' | 'practice'>('tuner');
+  const [mode, setMode] = useState<Mode>('tuner');
   const micRequest = useRef(0);
 
   const [library, setLibrary] = useState(false);
@@ -266,7 +259,7 @@ function Main({
     wakeLockRef.current?.set('mic', false);
   }
 
-  function switchMode(next: typeof mode) {
+  function switchMode(next: Mode) {
     if (mode === next) return;
     stopAudio();
     setMode(next);
@@ -279,49 +272,8 @@ function Main({
   return (
     <div className="app" data-active={active}>
       <header className="topbar">
-        <h1 className="brand">
-          <img
-            className="brand-logo"
-            src="/icons/icon-192.png"
-            alt={t.appTitle}
-            width="32"
-            height="32"
-          />
-          <span className="brand-word" aria-hidden="true">
-            {t.appTitle}
-          </span>
-        </h1>
-        <div className="mode-tabs" role="tablist" aria-label={t.mode}>
-          {(['tuner', 'practice'] as const).map((item) => (
-            <button
-              type="button"
-              key={item}
-              role="tab"
-              id={item + '-tab'}
-              aria-controls={item + '-panel'}
-              aria-selected={mode === item}
-              tabIndex={mode === item ? 0 : -1}
-              onClick={() => switchMode(item)}
-              onKeyDown={(event) => {
-                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-                event.preventDefault();
-                const next =
-                  event.key === 'Home' || event.key === 'End'
-                    ? event.key === 'Home'
-                      ? 'tuner'
-                      : 'practice'
-                    : item === 'tuner'
-                      ? 'practice'
-                      : 'tuner';
-                switchMode(next);
-                document.getElementById(next + '-tab')?.focus();
-              }}
-            >
-              {item === 'tuner' ? <DroneIcon /> : <ScoreIcon />}
-              {t[item]}
-            </button>
-          ))}
-        </div>
+        <Brand />
+        <ModeTabs mode={mode} onChange={switchMode} />
         {tuning ? (
           <div className="chips">
             <button

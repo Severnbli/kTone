@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -93,7 +94,9 @@ fun KtoneApp(controller: AudioController, withMicrophone: (() -> Unit) -> Unit, 
                                                     if (!practice && controller.state.phase == AudioPhase.IDLE) controller.startTuner()
                                                 }
                                             }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("tuner_toggle"),
-                                                shape = RoundedCornerShape(13.dp)) {
+                                                shape = RoundedCornerShape(14.dp),
+                                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF245CF8),
+                                                    contentColor = Color.White)) {
                                                 StudioIcon(if (active) StudioGlyph.Stop else StudioGlyph.Mic, Modifier.size(20.dp))
                                                 Spacer(Modifier.width(10.dp))
                                                 Text(stringResource(if (active) R.string.tuner_stop else R.string.tuner_start))
@@ -116,7 +119,7 @@ private fun ModeNavigation(page: Page, rail: Boolean, navigate: (Page) -> Unit) 
     val colors = MaterialTheme.colorScheme
     val item: @Composable (Page, Modifier) -> Unit = { option, modifier ->
         val selected = page == option
-        val ink = if (selected) colors.primary else colors.onSurfaceVariant
+        val ink = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
         Column(modifier.clip(RoundedCornerShape(12.dp)).testTag(option.tag)
             .selectable(selected = selected, role = Role.Tab, onClick = { navigate(option) })
             .padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally,

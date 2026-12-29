@@ -25,46 +25,47 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal val StudioInk = Color(0xFF19343E)
-internal val StudioPhosphor = Color(0xFFA5E9C7)
-internal val StudioRecordColor = Color(0xFFAE452F)
+internal val StudioInk = Color(0xFF142238)
+internal val StudioAccent = Color(0xFF83B4FF)
+internal val StudioPhosphor = Color(0xFF3EE6A0)
+internal val StudioRecordColor = Color(0xFFC43A25)
 
 private val paper = lightColorScheme(
-    primary = Color(0xFF205568), onPrimary = Color.White,
-    primaryContainer = Color(0xFFD9E8EC), onPrimaryContainer = StudioInk,
-    secondary = Color(0xFF13765B), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDDEBE3), onSecondaryContainer = Color(0xFF174B3D),
-    tertiary = Color(0xFF9A531B), onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFF9E1C9), onTertiaryContainer = Color(0xFF673207),
-    background = Color(0xFFF7F5EF), onBackground = Color(0xFF182E35),
-    surface = Color(0xFFFFFDF8), onSurface = Color(0xFF182E35),
-    surfaceVariant = Color(0xFFE6E9E2), onSurfaceVariant = Color(0xFF526265),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF2F1EA),
-    surfaceContainer = Color(0xFFEBECE6), surfaceContainerHigh = Color(0xFFE2E7E1),
-    surfaceContainerHighest = Color(0xFFDBE1DB), surfaceTint = Color(0xFF205568),
-    outline = Color(0xFF6D7A7A), outlineVariant = Color(0xFFC5CEC8),
-    error = Color(0xFFA73729), errorContainer = Color(0xFFFFDAD2), onErrorContainer = Color(0xFF612018),
+    primary = Color(0xFF1749DD), onPrimary = Color.White,
+    primaryContainer = Color(0xFFDCE6FF), onPrimaryContainer = StudioInk,
+    secondary = Color(0xFF087B52), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD9F4E7), onSecondaryContainer = Color(0xFF075638),
+    tertiary = Color(0xFF925500), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFEAC3), onTertiaryContainer = Color(0xFF633700),
+    background = Color(0xFFF7F4EB), onBackground = Color(0xFF102039),
+    surface = Color(0xFFFFFDF7), onSurface = Color(0xFF102039),
+    surfaceVariant = Color(0xFFEEEAE0), onSurfaceVariant = Color(0xFF526075),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF7F4EB),
+    surfaceContainer = Color(0xFFEEEAE0), surfaceContainerHigh = Color(0xFFE8E4DA),
+    surfaceContainerHighest = Color(0xFFE1DFD6), surfaceTint = Color(0xFF1749DD),
+    outline = Color(0xFF526075), outlineVariant = Color(0xFFD4D8DD),
+    error = Color(0xFFC43A25), errorContainer = Color(0xFFFFDAD2), onErrorContainer = Color(0xFF612018),
 )
 private val dusk = darkColorScheme(
-    primary = Color(0xFF96CEE1), onPrimary = Color(0xFF0B3544),
-    primaryContainer = Color(0xFF264955), onPrimaryContainer = Color(0xFFD6EEF6),
-    secondary = Color(0xFF8DDABE), onSecondary = Color(0xFF073A2B),
-    secondaryContainer = Color(0xFF25493B), onSecondaryContainer = Color(0xFFBCEFD6),
-    tertiary = Color(0xFFF0B784), onTertiary = Color(0xFF472A13),
-    tertiaryContainer = Color(0xFF583C2B), onTertiaryContainer = Color(0xFFFFE1C8),
-    background = Color(0xFF101C21), onBackground = Color(0xFFE8EEE8),
-    surface = Color(0xFF1A2B30), onSurface = Color(0xFFE8EEE8),
-    surfaceVariant = Color(0xFF293C40), onSurfaceVariant = Color(0xFFB2C2C1),
-    surfaceContainerLowest = Color(0xFF0C171C), surfaceContainerLow = Color(0xFF172529),
-    surfaceContainer = Color(0xFF213338), surfaceContainerHigh = Color(0xFF293E43),
-    surfaceContainerHighest = Color(0xFF34494C), surfaceTint = Color(0xFF96CEE1),
-    outline = Color(0xFF8A9C9C), outlineVariant = Color(0xFF43595D),
+    primary = Color(0xFF83B4FF), onPrimary = Color(0xFF102039),
+    primaryContainer = Color(0xFF245CF8), onPrimaryContainer = Color(0xFFFFFFFF),
+    secondary = Color(0xFF3EE6A0), onSecondary = Color(0xFF093B2B),
+    secondaryContainer = Color(0xFF104331), onSecondaryContainer = Color(0xFFB5F8DA),
+    tertiary = Color(0xFFFFC94D), onTertiary = Color(0xFF3B2A00),
+    tertiaryContainer = Color(0xFF503901), onTertiaryContainer = Color(0xFFFFE7A9),
+    background = Color(0xFF0C1627), onBackground = Color(0xFFFCF9EF),
+    surface = Color(0xFF142238), onSurface = Color(0xFFFCF9EF),
+    surfaceVariant = Color(0xFF1C2D46), onSurfaceVariant = Color(0xFFB2BFD1),
+    surfaceContainerLowest = Color(0xFF0C1627), surfaceContainerLow = Color(0xFF101D31),
+    surfaceContainer = Color(0xFF1C2D46), surfaceContainerHigh = Color(0xFF253B58),
+    surfaceContainerHighest = Color(0xFF304866), surfaceTint = Color(0xFF83B4FF),
+    outline = Color(0xFF8DA1BC), outlineVariant = Color(0xFF3B506D),
 )
 
 private val studioType = Typography(
-    headlineMedium = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium,
+    headlineMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
         fontSize = 34.sp, lineHeight = 39.sp, letterSpacing = (-1.2).sp),
-    titleLarge = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium,
+    titleLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
         fontSize = 24.sp, lineHeight = 29.sp, letterSpacing = (-0.6).sp),
     titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
     labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp),
@@ -73,8 +74,8 @@ private val studioType = Typography(
 @Composable
 internal fun StudioTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) dusk else paper, typography = studioType,
-        shapes = Shapes(small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(14.dp),
-            large = RoundedCornerShape(20.dp))) {
+        shapes = Shapes(small = RoundedCornerShape(9.dp), medium = RoundedCornerShape(14.dp),
+            large = RoundedCornerShape(16.dp))) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground, content = content)
     }
 }

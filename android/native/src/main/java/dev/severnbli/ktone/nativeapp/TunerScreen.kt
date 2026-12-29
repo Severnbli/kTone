@@ -28,8 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.*
 
-private val dialText = Color(0xFFF5F6E9)
-private val tickInk = Color(0xFFB3CFCC)
+private val dialText = Color(0xFFFCF9EF)
+private val tickInk = Color(0xFFB2BFD1)
 
 @Composable
 internal fun TunerScreen(state: AudioUiState) {
@@ -57,9 +57,10 @@ private fun TunerReadout(reading: PitchReading?, active: Boolean) {
     val mark = when {
         cents == null -> tickInk
         abs(cents) <= 10f -> StudioPhosphor
-        else -> Color(0xFFFFBF8D)
+        abs(cents) <= 25f -> Color(0xFFFFC94D)
+        else -> Color(0xFFFF6B57)
     }
-    Column(Modifier.fillMaxWidth().background(StudioInk, RoundedCornerShape(20.dp)).padding(16.dp),
+    Column(Modifier.fillMaxWidth().background(StudioInk, RoundedCornerShape(16.dp)).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,10 +76,10 @@ private fun TunerReadout(reading: PitchReading?, active: Boolean) {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
             val dialHeight = (maxWidth * 0.42f).coerceIn(95.dp, 148.dp)
             CentsDial(cents, mark, Modifier.fillMaxWidth().height(dialHeight))
-            val note = reading?.let { names[Math.floorMod(it.stableMidi, 12)] } ?: "—"
+            val note = reading?.let { names[Math.floorMod(it.stableMidi, 12)] } ?: "–"
             Text(note, Modifier.testTag("note_name"), color = if (reading == null) tickInk else dialText,
-                fontSize = 49.sp, lineHeight = 51.sp, fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.Medium, letterSpacing = (-1).sp)
+                fontSize = 49.sp, lineHeight = 51.sp, fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
         }
         if (reading == null) {
             Text(stringResource(if (active) R.string.waiting_pitch else R.string.ready_to_tune),

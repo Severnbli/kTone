@@ -1,6 +1,6 @@
 export const practiceStrings = {
   ru: {
-    back: 'К тюнеру',
+    back: 'К библиотеке',
     instructions: 'Послушайте образец. Затем нажмите «Записать» и повторите фразу голосом.',
     chart: 'Высота и время',
     reference: 'Образец',
@@ -28,7 +28,7 @@ export const practiceStrings = {
     captureError: 'Запись прервалась. Проверьте микрофон и попробуйте ещё раз.',
   },
   en: {
-    back: 'Back to tuner',
+    back: 'Back to library',
     instructions: 'Listen to the reference. Then press Record and sing the phrase back.',
     chart: 'Pitch over time',
     reference: 'Reference',

@@ -6,7 +6,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
         android:allowBackup="false"
-        android:icon="@mipmap/studio_launcher"
+        android:icon="@mipmap/launcher"
         android:label="@string/native_app_name"
         android:theme="@style/StudioWindow">
         <activity

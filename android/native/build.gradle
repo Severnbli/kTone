@@ -29,6 +29,7 @@ android {
     sourceSets {
         main {
             jniLibs.srcDir nativeLibraries
+            res.srcDir '../app/src/main/res'
         }
     }
 }

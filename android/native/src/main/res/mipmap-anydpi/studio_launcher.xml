@@ -1,5 +1,0 @@
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/studio_icon_ink" />
-    <foreground android:drawable="@drawable/studio_wave" />
-    <monochrome android:drawable="@drawable/studio_wave" />
-</adaptive-icon>

@@ -46,7 +46,7 @@ describe('Repeat the phrase', () => {
     act(() => onStart?.());
     expect(screen.getByTestId('practice-playhead')).toBeInTheDocument();
     expect(screen.getByTestId('practice-record')).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Back to tuner' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to library' }));
     expect(signal.aborted).toBe(true);
     expect(onExit).toHaveBeenCalledOnce();
   });

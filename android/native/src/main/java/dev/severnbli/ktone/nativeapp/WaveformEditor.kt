@@ -116,7 +116,7 @@ private fun WavePlot(
         Triple(stringResource(R.string.time_earlier, stringResource(R.string.fragment_end)), WaveGrip.END, -100L),
         Triple(stringResource(R.string.time_later, stringResource(R.string.fragment_end)), WaveGrip.END, 100L),
     )
-    val faded = Color(0xFF99B8B9)
+    val faded = Color(0xFFB2BFD1)
     Canvas(Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(12.dp)).background(StudioInk)
         .onSizeChanged { widthPx = it.width }
         .testTag("song_waveform").semantics {
@@ -185,7 +185,7 @@ private fun WavePlot(
         fun x(ms: Long) = (window.fractionAt(ms) * w).toFloat().coerceIn(0f, w)
         val left = x(selection.startMs)
         val right = x(selection.endMs)
-        drawRect(StudioPhosphor.copy(alpha = .15f), Offset(left, 0f), Size(right - left, h))
+        drawRect(StudioAccent.copy(alpha = .15f), Offset(left, 0f), Size(right - left, h))
         for (i in 1..3) {
             val tick = w * i / 4
             drawLine(faded.copy(alpha = .2f), Offset(tick, 0f), Offset(tick, h), 1.dp.toPx())
@@ -195,7 +195,7 @@ private fun WavePlot(
             val px = (i + .5f) * w / bins.size
             val amplitude = sqrt(bins[i].coerceIn(0f, 1f)) * h * .39f
             if (amplitude < .35f) continue
-            drawLine(if (px in left..right) StudioPhosphor else faded,
+            drawLine(if (px in left..right) StudioAccent else faded,
                 Offset(px, center.y - amplitude), Offset(px, center.y + amplitude),
                 (w / bins.size * .62f).coerceAtLeast(1f), StrokeCap.Round)
         }
@@ -205,8 +205,8 @@ private fun WavePlot(
             val tabHeight = letter.size.height + 4.dp.toPx()
             val tabX = (if (start) at else at - tabWidth).coerceIn(0f, maxOf(0f, w - tabWidth))
             val tabY = if (start) 0f else h - tabHeight
-            drawLine(StudioPhosphor, Offset(at, 0f), Offset(at, h), 2.dp.toPx())
-            drawRoundRect(StudioPhosphor, Offset(tabX, tabY), Size(tabWidth, tabHeight), CornerRadius(3.dp.toPx()))
+            drawLine(StudioAccent, Offset(at, 0f), Offset(at, h), 2.dp.toPx())
+            drawRoundRect(StudioAccent, Offset(tabX, tabY), Size(tabWidth, tabHeight), CornerRadius(3.dp.toPx()))
             drawText(letter, topLeft = Offset(tabX + (tabWidth - letter.size.width) / 2f, tabY + 2.dp.toPx()))
         }
         grip(left, true)

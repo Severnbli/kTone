@@ -142,6 +142,12 @@ docker compose run --rm e2e
 ./android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest
 ```
 
+## 2026-12-26 – Repeat phrase practice
+
+The first exercise is a four-note vocal drill. The reference playback and graph use the same pitches and timings. Each take uses the tuner's microphone and pitch detector. Recorded samples supply the playback audio and the time axis for the pitch trace, so pauses remain visible and a late entrance stays late on the graph.
+
+Keep the latest two takes in memory for comparison. Leaving practice clears the session. The APK includes the exercise and the installed PWA caches it together with the tuner. Future song import, looping, transposition and saved progress can build on these timings.
+
 ## 2026-11-25 – Offline Android app
 
 The Android APK packages the production web build and uses the system WebView to run the existing AudioWorklet and Rust/WASM detector. A private HTTPS origin serves the bundled files and allows microphone capture in a secure context. The APK owns updates, so the web service worker is skipped on that origin.
@@ -372,3 +378,35 @@ A hosted app would depend on a successful first download. A separate native UI a
 - **Measured** (`core/tests/pitch_latency.rs`, `low_range_step_latency_table`, 48 kHz): a new note is shown 73–117 ms after the onset (default mode: 49–77 ms for the same steps), about +40 ms for every range, because leaps over 1.5 semitones are re-checked on the full frame. After a leap the zone colors after 144–251 ms (default 104–131 ms): the longer transition stays in the new note's center, so `center_ready` waits for 3/5 of the center window. Small steps inside a note use the 2048 short window from about 94 Hz up. The user accepted the extra delay for this mode; the setting's note says «Отклик чуть медленнее (≈ 40 мс)».
 - **Tests:** `core/tests/pitch_low_range.rs` (detector within 3 cents for G1–C2 at 44.1/48 kHz on five bass spectra; no octave errors with noise, vibrato, jitter and short octave glitches; leaps G1 ↔ G3 ↔ C5; E2–C6 still tracked; 40–44 Hz rejected; the default mode shows neither G1 nor G2 for a G1 input); the no-alloc test covers the low-range tracker; the WASM binding test; `parity.test.ts` runs G1–C2, a G1 vibrato, a leap and F1 through the mock and WASM; component tests for the setting and the target range; e2e `low-range.spec.ts` with a G1 fake mic.
 - **Alternatives considered:** always using 4096 (adds the delay for everyone), a variable frame size chosen from the current pitch (the frame scheduler and the analyzer would need resizing on the fly, and the frame needed to see a low note is the one that would have to be chosen before seeing it), a third, longer window only below ~94 Hz on top of the existing two (possible later: it would keep the default latency above the bass range, at the cost of one more detector and its fall-back rules).
+
+## 2026-12-26 – Native Android tuner and phrase practice
+
+The native Android app uses Jetpack Compose for both screens and calls the existing Rust pitch tracker through JNI. The web app continues to use the WASM binding. Sharing the tracker keeps smoothing, note switching and vibrato handling consistent across platforms. A separate application ID lets singers test the native audio path alongside the bundled web app.
+
+AudioRecord captures mono PCM. AudioTrack plays the reference and the two most recent takes. The recorded sample count sets the time axis for both playback and pitch analysis, so UI scheduling cannot shift a take relative to the reference. The app holds samples in memory for the current exercise and releases the microphone when the activity leaves the foreground. Storing files would support longer-term history, but this exercise only requires comparison within a session.
+
+## 2026-12-26 – Compare takes against a local song fragment
+
+The native practice screen opens a local audio document through the Android picker. MediaExtractor seeks into the track and the platform decoder produces mono PCM for the selected passage. The 30-second limit bounds recording, playback and analysis memory independently of the song length. The original file remains untouched.
+
+One cached fragment supplies the audio loop and the Rust pitch tracker's input. The graph and both takes use elapsed time from the start of that fragment. A successful change of song or boundaries replaces the reference and clears incompatible takes together. Cancelling an edit or failing to decode a file keeps the previous comparison. The existing single-pitch detector also works offline on recordings of a solo voice or instrument. Isolating a vocal from a backing track would require a separate source-separation step.
+
+## 2026-12-26 – Transpose a practice reference at its original tempo
+
+The app keeps the decoded fragment and its detected pitch curve at the original key. AndroidX Media3's SonicAudioProcessor renders the requested shift on the audio worker. Pitch is scaled by 2^(semitones / 12) at unit speed. The result uses the original sample rate and sample count for one-shot playback and for every loop. Changing the playback sample rate alone would also change the length of the phrase. Each adjustment uses the original PCM, so successive changes do not accumulate processing artifacts. The built-in exercise generates its tones directly at the selected pitches.
+
+On the reference graph, pitched points move by the same number of semitones while timestamps and unvoiced frames stay in place. A completed key change replaces the reference audio and curve together and starts a fresh pair of takes. Captured audio and its detected pitches always represent what the singer actually sang.
+
+## 2026-12-26 – Local practice history
+
+Singers explicitly save takes from the current exercise. Each saved performance contains its capture time, original-sounding mono PCM, sample rate and timestamped pitch trace. A capture UUID makes retries idempotent. History groups use the source identity, original fragment PCM, exact boundaries and semitone offset. Display names are labels. A new key or a different recording with the same filename gets its own comparison.
+
+The archive lives in the app's private no-backup directory. It keeps one original reference per group so singers can compare and resume even when the source document is unavailable. Versioned binary files allow a full 30-second recording to be read without a database cursor size limit. Staged writes are renamed into place after flushing, and listing the library reads metadata. The active exercise still keeps only its last two takes in memory.
+
+The comparison aligns both recorded contours with the saved reference on the fragment's clock. For each 20 ms interval with a pitched target, the stable center of the sung note must fall within half a semitone to count toward the percentage. For recorded references, the target comes from the stable center as well. Unvoiced target intervals and voiced transitions without a settled center are excluded. Missing sung frames count as misses. The chart retains the instantaneous contour so vibrato remains visible. Older contours without a stored center support listening and visual comparison. The built-in exercise supplies the transposed target notes directly. The score and plot describe pitch and timing against that reference.
+
+## 2026-12-26 – Touch selection on a local song waveform
+
+The overview decodes the selected document on a separate cancellable worker and keeps at most 16,384 peak values across the source timeline. Peaks use the loudest channel before downmixing, so opposing stereo channels remain visible. The exercise still decodes only the selected passage to prepare playback and pitch comparison. The cached overview also serves the zoomed view and survives repeated edits and transpositions.
+
+A horizontal drag previews new bounds and commits them on release. A drag on either handle trims that edge. Vertical gestures stay with the scrollable page. The same fragment boundaries drive the loop, pitch target and history group. The catalog action hands a fixed X-Minus URL to the user's browser. Opening a local file starts the offline exercise.

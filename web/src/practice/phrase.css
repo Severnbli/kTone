@@ -1,0 +1,258 @@
+.phrase-screen {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.phrase-content {
+  width: min(100%, 52rem);
+  margin: 0 auto;
+  padding: clamp(14px, 4vh, 36px) var(--gutter) 28px;
+}
+
+.phrase-header h1 {
+  margin: 18px 0 6px;
+  font-size: clamp(1.65rem, 4vw, 2.25rem);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.phrase-header h1:focus {
+  outline: 0;
+}
+.phrase-header p,
+.phrase-privacy {
+  color: var(--muted);
+}
+.phrase-header p {
+  margin: 0 0 20px;
+}
+
+.phrase-screen .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: normal;
+}
+
+.phrase-screen .btn:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.phrase-screen .btn svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+.phrase-back span {
+  font-size: 1.5rem;
+  line-height: 0.7;
+}
+.phrase-screen h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.phrase-chart {
+  margin: 0;
+  padding: clamp(14px, 3vw, 24px);
+}
+.phrase-chart figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.phrase-chart figcaption span,
+.phrase-legend,
+.phrase-pitch-label,
+.phrase-time-label {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+}
+
+.phrase-axes {
+  padding: 20px 12px 26px 42px;
+}
+.phrase-plot {
+  position: relative;
+  height: clamp(128px, 26vh, 210px);
+}
+.phrase-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.phrase-plot path,
+.phrase-plot line {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.phrase-grid {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+.phrase-reference {
+  stroke: var(--curve-target);
+  stroke-width: 7;
+}
+.phrase-current {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.phrase-previous {
+  stroke: var(--out-of-key);
+  stroke-width: 4;
+  stroke-dasharray: 4 6;
+}
+.phrase-pitch-label,
+.phrase-time-label {
+  position: absolute;
+  line-height: 1;
+  white-space: nowrap;
+}
+.phrase-pitch-label {
+  right: calc(100% + 7px);
+  transform: translateY(-50%);
+}
+.phrase-time-label {
+  top: calc(100% + 7px);
+  transform: translateX(-50%);
+}
+.phrase-playhead {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 2px;
+  background: var(--text);
+  opacity: 0.75;
+  animation: phrase-sweep linear forwards;
+}
+.phrase-playhead::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  border-inline: 4px solid transparent;
+  border-top: 5px solid var(--text);
+}
+@keyframes phrase-sweep {
+  to {
+    left: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phrase-playhead {
+    animation-timing-function: steps(4, end);
+  }
+}
+
+.phrase-legend,
+.phrase-takes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.phrase-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.phrase-legend li,
+.phrase-takes li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.phrase-key {
+  display: inline-block;
+  flex: none;
+  width: 20px;
+}
+.phrase-key.reference {
+  border-top: 5px solid var(--curve-target);
+  border-radius: 4px;
+}
+.phrase-key.current {
+  border-top: 2px solid var(--text);
+}
+.phrase-key.previous {
+  border-top: 3px dashed var(--out-of-key);
+}
+
+.phrase-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: 14px;
+}
+.phrase-actions .btn {
+  min-height: 48px;
+  line-height: 1.18;
+}
+.phrase-actions .phrase-record {
+  background: var(--brand-gradient);
+  color: var(--on-brand);
+  border: none;
+}
+.phrase-status {
+  min-height: 1.5em;
+  margin-top: 9px;
+  color: var(--muted);
+  text-align: center;
+}
+.phrase-status[data-phase='recording'],
+.phrase-status[data-phase='prepare'] {
+  color: var(--text);
+  font-weight: 750;
+}
+.phrase-status[data-phase='recording']::before {
+  display: inline-block;
+  content: '';
+  width: 0.65em;
+  height: 0.65em;
+  margin-inline-end: 0.45em;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.phrase-error {
+  margin: 5px 0 14px;
+  color: var(--zone-red);
+}
+.phrase-takes {
+  margin-top: 8px;
+}
+.phrase-takes h2 {
+  margin-bottom: 4px;
+}
+.phrase-takes li {
+  min-height: 56px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+}
+.phrase-takes li > div {
+  flex: 1;
+}
+.phrase-takes small {
+  display: block;
+  color: var(--muted);
+}
+.phrase-privacy {
+  margin: 14px 0 0;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 360px) {
+  .phrase-screen .btn {
+    padding-inline: 10px;
+    font-size: 0.9rem;
+  }
+  .phrase-axes {
+    padding-left: 36px;
+  }
+}

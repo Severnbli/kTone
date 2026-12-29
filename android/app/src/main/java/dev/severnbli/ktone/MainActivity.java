@@ -78,7 +78,9 @@ public final class MainActivity extends Activity {
                     return true;
                 })()
                 """, handled -> {
-            if (currentTuner == tuner && !"true".equals(handled)) super.onBackPressed();
+            if (currentTuner != tuner || "true".equals(handled)) return;
+            if (currentTuner.canGoBack()) currentTuner.goBack();
+            else super.onBackPressed();
         });
     }
 

@@ -1,0 +1,119 @@
+<resources>
+    <string name="nav_tuner">Tuner</string>
+    <string name="nav_phrase">Practice</string>
+    <string name="voice_tuner">Voice tuner</string>
+    <string name="repeat_phrase">Repeat the phrase</string>
+    <string name="pitch_title">Your note</string>
+    <string name="tuning_reference">A4 · 440 Hz</string>
+    <string name="ready_to_tune">Start the microphone and sing a note.</string>
+    <string name="waiting_pitch">Listening for a note…</string>
+    <string name="tuner_start">Start microphone</string>
+    <string name="tuner_stop">Stop microphone</string>
+    <string name="pitch_hz">%1$.1f Hz</string>
+    <plurals name="pitch_cents">
+        <item quantity="one">%1$+d cent</item>
+        <item quantity="other">%1$+d cents</item>
+    </plurals>
+    <string name="pitch_center">In tune</string>
+    <string name="pitch_flat">Flat</string>
+    <string name="pitch_sharp">Sharp</string>
+    <string name="live_pitch">Pitch history</string>
+    <string name="live_pitch_duration">Last 6 seconds</string>
+    <string name="builtin_exercise">Four-note exercise</string>
+    <string name="selected_range">%1$s – %2$s of %3$s</string>
+    <string name="edit_fragment">Enter times</string>
+    <string name="open_xminus">Open X-Minus</string>
+    <string name="no_catalog_browser">A browser is needed to open X-Minus.</string>
+    <string name="choose_song">Choose song from device</string>
+    <string name="replace_song">Change song</string>
+    <string name="use_exercise">Use exercise</string>
+    <string name="fragment_start">Start</string>
+    <string name="fragment_end">End</string>
+    <string name="fragment_apply">Apply</string>
+    <string name="fragment_limits">Song length %1$s. Select up to 30 seconds. Drag the sliders or enter a time.</string>
+    <string name="time_earlier">%1$s, 0.1 seconds earlier</string>
+    <string name="time_later">%1$s, 0.1 seconds later</string>
+    <string name="fragment_new_takes">Changing the boundaries starts a new comparison. Saved takes stay in History.</string>
+    <string name="loading_fragment">Preparing the fragment…</string>
+    <string name="transpose_title">Key</string>
+    <string name="transpose_down">Lower by one semitone</string>
+    <string name="transpose_up">Raise by one semitone</string>
+    <string name="transpose_reset">Reset key</string>
+    <plurals name="transpose_value">
+        <item quantity="one">%1$s semitone</item>
+        <item quantity="other">%1$s semitones</item>
+    </plurals>
+    <string name="transpose_new_takes">A different key starts a new comparison. Saved takes stay in History.</string>
+    <string name="changing_key">Changing key…</string>
+    <string name="transpose_failed">Could not change the key. Try again.</string>
+    <string name="song_pitch">Fragment pitch</string>
+    <string name="song_mix_hint">The curve follows the most prominent pitch. In a mix this can be an instrument.</string>
+    <string name="no_reference_pitch">No clear pitch detected in this fragment. You can still listen and compare your takes.</string>
+    <string name="song_failed">Could not read this audio. Try another fragment or a different file.</string>
+    <string name="listen_fragment">Listen</string>
+    <string name="loop_fragment">Loop</string>
+    <string name="stop_loop">End loop</string>
+    <string name="stop_playback">Stop</string>
+    <string name="loop_playing">Loop playing</string>
+    <string name="phrase_instruction">Listen to the phrase and sing it back.</string>
+    <string name="phrase_chart">Pitch over time</string>
+    <string name="phrase_time">%1$.1f s</string>
+    <string name="time_unit">s</string>
+    <string name="reference_legend">Reference</string>
+    <string name="play_reference">Play reference</string>
+    <string name="record_take">Record</string>
+    <string name="record_again">Record again</string>
+    <string name="cancel_take">Cancel recording</string>
+    <string name="prepare_voice">Get ready…</string>
+    <string name="sing_now">Sing now! Recording.</string>
+    <string name="plotting_take">Plotting your pitch…</string>
+    <string name="reference_playing">Listen to the reference.</string>
+    <string name="take_playing">Playing take %1$d</string>
+    <string name="recorded_takes">Your recordings</string>
+    <string name="take_number">Take %1$d</string>
+    <string name="no_pitch">No pitch detected</string>
+    <string name="replay_take">Play take %1$d</string>
+    <string name="stop_replay">Stop take %1$d</string>
+    <string name="practice_history">History</string>
+    <string name="history_back_practice">Back to practice</string>
+    <string name="history_back_groups">All fragments</string>
+    <string name="history_save">Save</string>
+    <string name="history_saved">Saved</string>
+    <string name="history_saving">Saving…</string>
+    <string name="history_save_again">Try saving again</string>
+    <string name="history_save_failed">Could not save the recording on this device.</string>
+    <string name="history_empty">No saved takes yet. After recording a phrase, tap Save next to the take you want to keep.</string>
+    <string name="history_read_failed">Could not load the saved recordings.</string>
+    <string name="history_delete_failed">Could not delete this recording.</string>
+    <string name="history_resume_failed">Could not open this fragment for practice.</string>
+    <string name="history_play_failed">Could not play this saved recording.</string>
+    <string name="history_retry">Try again</string>
+    <string name="history_fragment">%1$s – %2$s · %3$s</string>
+    <string name="history_group_activity">%1$s · Last recorded %2$s</string>
+    <string name="history_pick_two">Select up to two takes to compare. Selecting a third replaces A.</string>
+    <string name="history_delete">Delete</string>
+    <string name="history_delete_title">Delete this take from history?</string>
+    <string name="history_resume">Practice this fragment</string>
+    <string name="history_comparison">Compare takes</string>
+    <string name="history_score">%1$d%%</string>
+    <string name="history_score_hint">Time within ±50 cents of the target, measured at the center of each note. Unsettled transitions are skipped.</string>
+    <plurals name="history_count">
+        <item quantity="one">%1$d take</item>
+        <item quantity="other">%1$d takes</item>
+    </plurals>
+    <string name="practice_privacy">Tap Save to keep a take in History on this device.</string>
+    <string name="mic_denied">Microphone access is off. Allow it in the app settings to record your voice.</string>
+    <string name="app_settings">App settings</string>
+    <string name="input_failed">Recording was interrupted. Check the microphone and try again.</string>
+    <string name="output_failed">Audio could not play. Check the audio output and try again.</string>
+    <string name="generic_octave">Octave %1$d</string>
+    <string-array name="octave_names">
+        <item>Octave 0</item><item>Octave 1</item><item>Octave 2</item><item>Octave 3</item>
+        <item>Octave 4</item><item>Octave 5</item><item>Octave 6</item><item>Octave 7</item><item>Octave 8</item>
+    </string-array>
+    <string-array name="pitch_names">
+        <item>Do</item><item>Do♯</item><item>Re</item><item>Mi♭</item>
+        <item>Mi</item><item>Fa</item><item>Fa♯</item><item>Sol</item>
+        <item>Sol♯</item><item>La</item><item>Si♭</item><item>Si</item>
+    </string-array>
+</resources>

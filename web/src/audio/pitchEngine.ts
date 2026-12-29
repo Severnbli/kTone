@@ -285,9 +285,9 @@ export class PitchEngine {
   }
 
   private async teardown(): Promise<void> {
+    this.deps.onRangeHint?.(0);
     this.opening?.abort();
     this.opening = null;
-    this.deps.onRangeHint?.(0);
     const mic = this.mic;
     const analyzer = this.analyzer;
     this.mic = null;

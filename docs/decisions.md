@@ -1,5 +1,15 @@
 # Decision log
 
+## 2026-12-30 – M5 room membership
+
+The optional Node server uses pinned `ws` 8.23.4 (MIT) for WebSocket framing, heartbeat and payload limits. A separate service keeps the static PWA offline-capable. In-memory sessions avoid permanent accounts and expire on restart. A ten-character room code admits a guest. Each participant receives a private 256-bit credential bound to their role. The server publishes revisioned membership snapshots without credentials.
+
+Run `KTONE_ORIGIN=https://example.org docker compose --profile party up --build rooms` with the exact app origin. Terminate TLS at the reverse proxy and forward only `/party/ws` to `http://127.0.0.1:8787` using HTTP/1.1 with the Upgrade, Connection and Origin headers. Allow at least 30 seconds of idle time for the heartbeat. Apply per-client rate limits at the proxy. The server limits upgrades per direct peer, so clients behind one proxy share its 60 attempts per minute.
+
+Version 1 accepts JSON text with `v: 1` and `type`. Send `create` with `name`, `join` with `name` and `code`, or `resume` with the private `token` within five seconds. The server replies with a private session and a room snapshot. Members can set `ready` or leave. Only the host can remove a guest by ID or end the room. A disconnected host blocks new joins and has 30 seconds to resume. Rooms expire after 15 minutes without activity.
+
+Five tests passed with `npm test --prefix server` and the Docker dev environment. The Party image built and created a room over WebSocket. npm audit reported zero vulnerabilities. Score validation, transport, browser integration and TLS proxy testing remain open.
+
 ## 2026-12-30 – Phase 1 practice verification
 
 - **Baseline:** `fe7bfd4` from `origin/dev`. Docker Compose passed Rust formatting, workspace Clippy and tests, WASM build, web lint, 481 Vitest tests, production build and 41 Playwright tests. Android unit tests and debug APK assembly passed with `./android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest`.

@@ -1,7 +1,9 @@
 services:
   rooms:
     profiles: ["party"]
-    build: ./server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
     environment:
       KTONE_ORIGIN: "${KTONE_ORIGIN:-}"
     ports:

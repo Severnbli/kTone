@@ -1,11 +1,16 @@
 import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
+import { maxScoreBytes } from '../web/src/score/shared.ts';
 import { Rooms } from './rooms.js';
 
 const fields = new Map([
   ['create', ['name']],
   ['join', ['name', 'code']],
   ['resume', ['token']],
+  ['score', ['score']],
+  ['assign', ['id', 'part', 'scoreRevision']],
+  ['mode', ['mode']],
+  ['transport', ['scoreRevision', 'position', 'speed', 'transpose', 'playing', 'loop']],
   ['ready', ['ready']],
   ['remove', ['id']],
   ['leave', []],
@@ -29,7 +34,7 @@ export function createRoomServer(origin, rooms = new Rooms()) {
   const server = createServer((request, response) => response.writeHead(404).end());
   const sockets = new WebSocketServer({
     noServer: true,
-    maxPayload: 1024,
+    maxPayload: maxScoreBytes + 64,
     perMessageDeflate: false,
   });
   const attempts = new Map();
@@ -61,6 +66,7 @@ export function createRoomServer(origin, rooms = new Rooms()) {
         let message;
         try {
           message = parse(data, binary);
+          if (data.length > 1024 && message?.type !== 'score') return client.close(1009);
         } catch {
           return client.close(1008);
         }

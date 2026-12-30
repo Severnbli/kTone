@@ -10,16 +10,25 @@ function roomCode() {
   return Array.from({ length: 10 }, () => alphabet[randomInt(alphabet.length)]).join('');
 }
 
-function send(socket, message) {
-  sendFrame(socket, JSON.stringify({ v: 1, ...message }));
-}
+const queuedScores = new WeakMap();
+const controlBudget = 64 * 1024;
 
-function sendFrame(socket, frame) {
-  if (socket.bufferedAmount > 64 * 1024) {
-    socket.terminate();
-    return;
+function send(socket, message) {
+  const frame = JSON.stringify({ v: 1, ...message });
+  const allowance = queuedScores.get(socket) ?? 0;
+  if (socket.bufferedAmount + Buffer.byteLength(frame) > controlBudget + allowance) {
+    return socket.terminate();
   }
   socket.send(frame);
+}
+
+function sendScore(socket, frame) {
+  if (queuedScores.has(socket) || socket.bufferedAmount > controlBudget) {
+    return socket.terminate();
+  }
+  // The score and its snapshot are sent together, before the socket can drain.
+  queuedScores.set(socket, Buffer.byteLength(frame) + 10);
+  socket.send(frame, () => queuedScores.delete(socket));
 }
 
 export class Rooms {
@@ -76,7 +85,7 @@ export class Rooms {
     for (const member of room.members.values()) {
       member.ready = false;
       member.part = '';
-      if (member.socket) sendFrame(member.socket, room.frame);
+      if (member.socket) sendScore(member.socket, room.frame);
     }
     return true;
   }
@@ -199,7 +208,7 @@ export class Rooms {
     member.socket = socket;
     member.room.activity = this.now();
     send(socket, { type: 'session', id: member.id, token: member.token });
-    if (member.room.frame) sendFrame(socket, member.room.frame);
+    if (member.room.frame) sendScore(socket, member.room.frame);
     this.publish(member.room);
     return member;
   }

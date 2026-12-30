@@ -258,3 +258,31 @@ test('finishes at the score boundary and limits revisions', { timeout: 5000 }, a
   host.send({ type: 'score', score });
   assert.equal((await once(host.socket, 'close'))[0], 1008);
 });
+
+test('a queued large score leaves room for its snapshot and bounds further writes', () => {
+  const rooms = new Rooms();
+  const frames = [];
+  const socket = {
+    bufferedAmount: 0,
+    send(frame) {
+      this.bufferedAmount += Buffer.byteLength(frame);
+      frames.push(JSON.parse(frame).type);
+    },
+    terminate() {
+      this.terminated = true;
+    },
+  };
+  const host = rooms.enter(socket, { type: 'create', name: 'Host' });
+  const large = structuredClone(score);
+  large.measures[0].events = Array.from({ length: 100 }, (_, id) => ({
+    ...score.measures[0].events[0],
+    id: String(id),
+    lyric: 'a'.repeat(1024),
+  }));
+  rooms.action(host, { type: 'score', score: large });
+  assert.deepEqual(frames, ['session', 'snapshot', 'score', 'snapshot']);
+  assert.equal(socket.terminated, undefined);
+  rooms.action(host, { type: 'score', score: large });
+  assert.equal(socket.terminated, true);
+  assert.equal(frames.filter((type) => type === 'score').length, 1);
+});

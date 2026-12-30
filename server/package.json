@@ -1,0 +1,12 @@
+{
+  "name": "ktone-rooms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node main.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  }
+}

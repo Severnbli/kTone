@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import test from 'node:test';
+import { WebSocket } from 'ws';
+import { Rooms } from './rooms.js';
+import { createRoomServer } from './server.js';
+
+const origin = 'https://ktone.test';
+
+async function setup(t) {
+  let now = 0;
+  const rooms = new Rooms(() => now);
+  const { server, close } = createRoomServer(origin, rooms);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(close);
+  const url = 'ws://127.0.0.1:' + server.address().port + '/party/ws';
+
+  async function connect(message) {
+    const socket = new WebSocket(url, { origin });
+    const queue = [];
+    socket.on('message', (data) => queue.push(JSON.parse(data)));
+    await once(socket, 'open');
+    function send(body) {
+      socket.send(JSON.stringify({ v: 1, ...body }));
+    }
+    async function next() {
+      if (!queue.length) await once(socket, 'message');
+      return queue.shift();
+    }
+    send(message);
+    return { socket, send, next };
+  }
+
+  const host = await connect({ type: 'create', name: 'Mira' });
+  const session = await host.next();
+  const { code } = await host.next();
+  const join = () => connect({ type: 'join', name: 'Alex', code });
+  const advance = (ms) => {
+    now += ms;
+    rooms.expire();
+  };
+  return { host, session, join, connect, advance, url };
+}
+
+test('reconnect preserves identity and removal revokes access', { timeout: 5000 }, async (t) => {
+  const { host, session, join, connect } = await setup(t);
+  const guest = await join();
+  const { id, token } = await guest.next();
+  const snapshot = await guest.next();
+  assert.notEqual(token, session.token);
+  assert.deepEqual(await host.next(), snapshot);
+  assert.doesNotMatch(JSON.stringify(snapshot), /token/);
+  guest.send({ type: 'ready', ready: true });
+  assert.equal((await host.next()).members[1].ready, true);
+  guest.socket.terminate();
+  assert.equal((await host.next()).members[1].connected, false);
+  const resumed = await connect({ type: 'resume', token });
+  assert.equal((await resumed.next()).id, id);
+  assert.equal((await resumed.next()).members.length, 2);
+  assert.equal((await host.next()).members[1].ready, false);
+  host.send({ type: 'remove', id });
+  assert.equal((await host.next()).members.length, 1);
+  const denied = await connect({ type: 'resume', token });
+  assert.equal((await once(denied.socket, 'close'))[0], 1008);
+});
+
+test(
+  'guests cannot end rooms and host loss has a bounded grace period',
+  { timeout: 5000 },
+  async (t) => {
+    const { host, join, connect, session, advance } = await setup(t);
+    const guest = await join();
+    await host.next();
+    guest.send({ type: 'end' });
+    assert.equal((await once(guest.socket, 'close'))[0], 1008);
+    assert.equal((await host.next()).members[1].connected, false);
+    host.socket.terminate();
+    await once(host.socket, 'close');
+    const denied = await join();
+    assert.equal((await once(denied.socket, 'close'))[0], 1008);
+    advance(30_000);
+    const expired = await connect({ type: 'resume', token: session.token });
+    assert.equal((await once(expired.socket, 'close'))[0], 1008);
+  },
+);
+
+test(
+  'rejects incompatible versions, unknown fields and cross-origin upgrades',
+  { timeout: 5000 },
+  async (t) => {
+    const { connect, url, host, advance } = await setup(t);
+    for (const message of [
+      { v: 2, type: 'create', name: 'Sam' },
+      { type: 'create', name: 'Sam', host: true },
+      { type: 'create', name: ' ' },
+    ]) {
+      const { socket } = await connect(message);
+      assert.equal((await once(socket, 'close'))[0], 1008);
+    }
+    const foreign = new WebSocket(url, { origin: 'https://other.test' });
+    await once(foreign, 'error');
+    const closed = once(host.socket, 'close');
+    advance(900_000);
+    await closed;
+  },
+);
+
+test(
+  'host resumes within grace and ends the room for all members',
+  { timeout: 5000 },
+  async (t) => {
+    const { host, session, connect, join, advance } = await setup(t);
+    const guest = await join();
+    await host.next();
+    await guest.next();
+    await guest.next();
+    host.socket.terminate();
+    assert.equal((await guest.next()).members[0].connected, false);
+    advance(29_000);
+    const resumed = await connect({ type: 'resume', token: session.token });
+    assert.equal((await resumed.next()).id, 0);
+    assert.equal((await resumed.next()).members.length, 2);
+    const closed = once(guest.socket, 'close');
+    resumed.send({ type: 'end' });
+    assert.equal((await closed)[0], 1000);
+    const denied = await join();
+    assert.equal((await once(denied.socket, 'close'))[0], 1008);
+  },
+);
+
+test('rejects oversized frames and disconnects excessive senders', { timeout: 5000 }, async (t) => {
+  const { connect, host } = await setup(t);
+  const oversized = await connect({ type: 'create', name: 'a'.repeat(1024) });
+  assert.equal((await once(oversized.socket, 'close'))[0], 1009);
+  const closed = once(host.socket, 'close');
+  for (let i = 0; i < 20; i++) host.send({ type: 'ready', ready: true });
+  assert.equal((await closed)[0], 1006);
+});

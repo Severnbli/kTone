@@ -1,4 +1,15 @@
 services:
+  rooms:
+    profiles: ["party"]
+    build: ./server
+    environment:
+      KTONE_ORIGIN: "${KTONE_ORIGIN:-}"
+    ports:
+      - "127.0.0.1:8787:8787"
+    mem_limit: 256m
+    cpus: 1
+    read_only: true
+
   # One-off toolchain container: docker compose run --rm dev cargo test
   dev:
     build:

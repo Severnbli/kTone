@@ -1,5 +1,176 @@
 # Decision log
 
+## 2026-12-30 – M5 room membership
+
+The optional Node server uses pinned `ws` 8.23.4 (MIT) for WebSocket framing, heartbeat and payload limits. A separate service keeps the static PWA offline-capable. In-memory sessions avoid permanent accounts and expire on restart. A ten-character room code admits a guest. Each participant receives a private 256-bit credential bound to their role. The server publishes revisioned membership snapshots without credentials.
+
+Run `KTONE_ORIGIN=https://example.org docker compose --profile party up --build rooms` with the exact app origin. Terminate TLS at the reverse proxy and forward only `/party/ws` to `http://127.0.0.1:8787` using HTTP/1.1 with the Upgrade, Connection and Origin headers. Allow at least 30 seconds of idle time for the heartbeat. Apply per-client rate limits at the proxy. The server limits upgrades per direct peer, so clients behind one proxy share its 60 attempts per minute.
+
+Version 1 accepts JSON text with `v: 1` and `type`. Send `create` with `name`, `join` with `name` and `code`, or `resume` with the private `token` within five seconds. The server replies with a private session and a room snapshot. Members can set `ready` or leave. Only the host can remove a guest by ID or end the room. A disconnected host blocks new joins and has 30 seconds to resume. Rooms expire after 15 minutes without activity.
+
+Five tests passed with `npm test --prefix server` and the Docker dev environment. The Party image built and created a room over WebSocket. npm audit reported zero vulnerabilities. Score validation, transport, browser integration and TLS proxy testing remain open.
+
+## 2026-12-30 – Phase 1 practice verification
+
+- **Baseline:** `fe7bfd4` from `origin/dev`. Docker Compose passed Rust formatting, workspace Clippy and tests, WASM build, web lint, 481 Vitest tests, production build and 41 Playwright tests. Android unit tests and debug APK assembly passed with `./android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest`.
+- **Practice:** Both duet fixtures matched across five formats. Chromium reopened a saved score offline. With a steady 440 Hz input and silent playback, the transposed upper part scored 0% on G♯4 and 100% on tied A4. The part total was within 70–85% of judged time, around the expected 75%. A regression test reproduced the long decimal on the 110% speed option. Rounding the label fixed it.
+- **Android:** Used wireless ADB on Samsung SM-S731B. Updated the installed app in place with a debug APK containing the same web assets. The system picker imported First entries. Silent looping continued through rotation, pause produced a report and Home released the microphone. A cold launch reopened the saved score without Internet permission. Removed the test score and restored the original APK.
+- **Range:** Android reported active 48 kHz capture on the built-in bottom microphone. The phone detected A4 in low range and offered a return to standard range during E5. Accepting the suggestion restored E5 detection. Switching tabs released capture. The laptop speaker's G1 fixture produced silence on the phone. Chromium detected G1 with direct fake microphone input. Physical G1, external routing, calls, airplane mode and device latency remain open.
+
+## 2026-12-29 – Bass recognition in a 2048-sample frame
+
+- **Decision:** Keep the microphone packet and hop at 512 samples. In low range use a 1280-sample maximum lag and a 768-sample short window. At 48 kHz the lag reaches 37.5 Hz, enough to reject E1 and F1 below the 45 Hz floor. The four-period short-window threshold is 250 Hz at 48 kHz and 230 Hz at 44.1 kHz. A longer frame gave more cycles of G1 at the cost of slower response.
+- **Range:** Limit low-range targets to G1–C5 and use the C5/C♯5 midpoint at the configured reference. A separate estimate suggests switching after 400 ms in the other range. The listener chooses when to switch. Silence clears the hint after 250 ms.
+- **Latency:** In the 48 kHz synthetic step tests, G1 to A1 settled on the displayed note within 43 ms and the center was ready within 205 ms. C2 to G1 took up to 67 ms and 211 ms respectively. The other straight-tone cases met the standard bounds. These measurements exclude microphone and display latency.
+
+## 2026-12-29 – Studio redesign and Party preview
+
+- **Navigation:** Tuner opens first. Practice opens the library and retains one rehearsal by local score ID. Keep its controls and report mounted while hidden. Pause the transport and close its audio context on departure. Stop capture and drone and invalidate pending starts. This preserves the exact position without writing session data to storage. A separate destination for Party would split group tuning from rehearsal, so the preview uses the same two tabs and a shared room action.
+- **Party:** `web/party.html` is a development entry with a silent Player clock, original duet fixture and simulated readings. The host switches everyone together. A guest can see the shared state and control their own readiness and microphone status. The development dependency `qrcode-generator` creates a scannable invitation locally without sending the URL to a service. Each browser runs its own demo. Live membership, synchronization and capture remain M5–M7 work.
+- **Identity and discovery:** Apply ink blue and ivory themes and use electric blue for controls. Generate installed icons from the new notehead and pitch trace mark. Keep one canonical page with Russian fallback content, structured data and social cards covering tuning and score practice. Preserve the existing site origin configuration and crawler files.
+- **Checks:** Docker web lint, 462 tests, production build and 39 Playwright tests passed. Checked responsive layouts in both languages and themes from 320 × 568 to 1280 × 800, including a long score title, and exercised the preview in Chromium with four singers. Android debug assembly and five unit tests passed. Verified the bundled WASM, worklet, import worker and launcher artwork. The production bundle excludes the preview.
+- **Android device:** Installed a separate debug build on Samsung SM-S731B and verified the launcher icon. Android audio policy reported an active 48 kHz mono input on the built-in bottom microphone. Switching from Tuner to Practice stopped capture and released the screen wake lock. Imported the original MusicXML duet using the system picker, started a silent loop with the mic active and switched tabs. Returning to Practice preserved the paused cursor in bar 2 with the mic off. Pressing Home during playback stopped capture and released the wake lock. After a force-stop, the APK opened in Tuner and reopened the saved score without Internet permission. Removed the test build and fixture.
+- **Limits:** The phone had an active network connection. This check covered backgrounding and relaunch, with airplane mode, calls, external microphones and device latency still unverified.
+
+## 2026-12-29 – Combined M3 and M4 verification
+
+Two original duets matched per-part pitches and start/end times across MusicXML, MXL, MIDI, MSCX and MSCZ. Docker lint, 457 web tests, production build and 37 Chromium tests passed, including offline import, landscape recovery after a broken MIDI file and solo feedback with fake input. Android debug assembly and unit tests passed.
+
+On Samsung SM-S731B, the picker imported MIDI and MSCX. After upgrading to the combined APK, the app cold-launched and reopened the stored MIDI score without Internet permission. Android held the screen on during playback and released it on pause. The phone had an active network connection. Airplane mode, physical microphone routing, interruptions and device latency remain unverified.
+
+## 2026-12-28 – Additional score formats and Android selection (M4 draft)
+
+- **MIDI:** use the bounded worker and split track/channel pairs into parts. Support type 0 and 1, exact tick conversion, tempo and meter maps, running status and velocity-zero releases. Split sustained notes at bar boundaries with ties. Reject SMPTE, ambiguous same-pitch overlap, bends and active sustain pedals. The part view uses synthesized pitches without instrument or engraving reconstruction.
+- **MuseScore:** checked upstream [3.01](https://github.com/musescore/MuseScore/blob/v3.6.2/mtest/libmscore/barline/barline01.mscx) and [4.80](https://github.com/musescore/MuseScore/blob/master/src/engraving/tests/automation/data/tempo.mscx) structures. Use the existing XML and archive limits. Support regular measures, voices, pitches, dotted durations, rests, meter and fixed tempo changes. MSCZ requires a unique manifest reference. Reject unsupported constructs including repeats, pickups, tuplets, ties and transposition. Compatibility tests use synthetic files.
+- **Android:** the local page opens a single system document selection. Require a content URI with known size up to 10 MiB. Stop microphone capture on opening the library and retain the paused WebView while the picker is pending. Share the existing wake lock during playback.
+- **Checks:** Docker web lint, test (450 passed), build and e2e (36 passed). `./android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest` passed five tests. Confirmed bundled WASM, worklet and import worker. No connected Android device. Picker access, offline relaunch, microphone routing, interruptions and device latency require device testing. Cross-format fixture equivalence and combined M3/M4 verification remain open.
+
+## 2026-12-28 – Solo feedback and local reports (M3)
+
+- **Decision:** sample the playback clock when a microphone frame arrives. Ignore count-in and stopped transport. Start a new take on seek, loop wrap, pause, input interruption or configuration change. Keep the latest take in memory until leaving practice. Export JSON or delete it locally. This avoids persistent performance history and unbounded loop storage.
+- **Scoring:** use the compiled, transposed monophonic line. Flag overlapping pitches. Compare the ready vibrato center against target frequency at the configured A4. Require clarity ≥ 0.8. Report time within the yellow tolerance divided by judged time, voiced and observed fractions of note duration, and signed mean cents. JSON stores seconds and the integral of cents over judged seconds. No composite score. A silent note needs at least 80% observed coverage to count as missed. Ignore gaps over 100 ms.
+- **Timing:** use stable pitch changes and new voiced runs as detected attacks. The default ±120 ms window is adjustable. Sustained repetitions may lack a distinct attack. No input latency compensation. The analyzer can return null for both silence and weak signals. Use silent playback or headphones to limit accompaniment leakage. Short notes may lack a ready center. Device latency and physical microphone behavior remain unmeasured.
+- **Checks:** `docker compose run --rm dev pnpm -C web lint`, `test` (448 passed), `build` and `docker compose run --rm e2e` (35 passed). Chromium exercised the report with a fake microphone at 360×640.
+
+## 2026-12-28 – Local rehearsal and fixed transport (M2)
+
+Keep validated scores in IndexedDB (100 scores, 50 MiB). Import and reopen
+from the tuner header. A selected vocal part is independent of the audible
+mix. The practice screen shows the current bar as timed note labels, rests
+and lyrics by voice, with a following cursor. Transposition changes the
+displayed pitch, playback and live gauge target. The gauge uses a single
+sounding note as target. Chords and rests fall back to the tuner readout.
+Use headphones for accompaniment. Scoring and leakage attribution belong to M3.
+
+OpenSheetMusicDisplay renders MusicXML using VexFlow. The npm registry lists
+version 3.0.0 under BSD-3-Clause with 2,631,657 unpacked bytes, a package
+measurement rather than a browser download size. See
+https://github.com/opensheetmusicdisplay/opensheetmusicdisplay and
+https://registry.npmjs.org/opensheetmusicdisplay/latest.
+Use the canonical model directly to avoid retaining and parsing original XML
+again. This supports a shared renderer for later formats. The current view
+shows one bar at a time and omits engraved staff notation. Dense passages
+can truncate labels.
+
+Integrate the tempo map once into score seconds, including ties and repeats.
+Use the AudioContext clock with 120 ms lookahead and a 25 ms pump. Cancel
+scheduled voices and rebuild on seek or control changes. Pause on hidden
+pages or suspended playback. A simple sine synthesizer uses up to 128
+simultaneous voices. Count-in is capped at 16 beats. Above 100,000 beats
+the metronome and count-in are unavailable. Silent mode keeps visual timing.
+
+Local Docker Compose checks passed with the real WASM build. Chromium
+cleared the HTTP cache, went offline, imported an original MusicXML fixture
+through the production worker and reopened it after reload. A second test
+checked octave shift, bar selection, silent playback, pause and fake mic
+input at 360 × 640. Physical devices and Android practice remain for M4.
+
+```sh
+docker compose run --rm dev pnpm -C web wasm
+docker compose run --rm dev pnpm -C web lint
+docker compose run --rm dev pnpm -C web test  # 443 passed
+docker compose run --rm dev pnpm -C web build
+docker compose run --rm e2e  # 35 passed
+```
+
+## 2026-12-28 – MusicXML import (M1)
+
+Use saxes 6.0.0 for XML and zip.js 2.30.0 for MXL. Both run in the same disposable
+worker. ZIP metadata is checked before reading the manifest and its first score
+entry. A bounded sink checks actual bytes. This keeps unrelated attachments out
+of memory and avoids relying solely on declared expansion sizes.
+
+The version 1 model uses 10,080 ticks per quarter. Reject inexact durations.
+Compile simple repeats and ties into a separate timeline with written IDs.
+The importer handles UTF-8 partwise scores with aligned measures. It rejects
+timewise scores, nested repeats, endings, navigation, tuplets, grace notes and
+transposing instruments. The UI and persistent library are still pending.
+
+Docker Compose dev commands pnpm -C web lint, test and build passed (435 tests).
+A Chromium smoke test with Vite loaded the worker and decoded both parts of
+entries.musicxml. MXL equivalence and malformed archives were tested in Vitest.
+The production worker bundle and device performance remain unverified.
+
+## 2026-12-28 – Rehearsal architecture and verification (M0)
+
+Start from dev at 3eed9257d5bf31db1ed2d675276b3726bbddea1c. Keep the tuner entry point
+and share the existing Web Audio capture, worklet and Rust/WASM pitch tracker.
+Analysis runs on the main thread. Import and decompression belong in a disposable
+worker with a five-second deadline so large files cannot stall the tuner. Use
+TypeScript for the first importer so the PWA and APK share the same implementation
+without a second WASM interface. Evaluate saxes (ISC) for streaming XML and zip.js
+(BSD-3-Clause) for bounded output against malformed inputs before adoption.
+Browser DOMParser is unavailable in workers.
+
+- M1–M4. Keep versioned written events and stable IDs in web/src/score. Compile
+  repeats and ties into one fixed-tempo timeline for notation, playback and scoring.
+  Store validated scores in IndexedDB independently of localStorage settings.
+  Ship MusicXML/MXL first, then controls, reports, MIDI and MuseScore. Require
+  offline PWA and APK practice before rooms. Android destroys its WebView on stop,
+  so persist progress and require explicit capture restart.
+- M5–M7. Add an optional self-hosted room service with bounded canonical scores,
+  transport commands and timestamped pitch summaries. Keep original files and raw
+  audio local. Require explicit trusted HTTPS/WSS endpoints for Android rooms.
+- M8–M9. Calibrate independent inputs and measure false attribution against MPM
+  before considering shared-clock DSP. Treat ambiguous frames as uncertain.
+
+The original entries fixture in web/src/score/fixtures uses quarter-note units,
+part order, null for rests and one event per tied chain. Python XML and JSON
+decoding confirmed all five events and 90 BPM. Extend this oracle across formats
+and add malformed input and resource-limit cases to Vitest. Keep the existing
+Rust, web and fake-mic Playwright jobs. Add offline worker and practice flows
+alongside the features, Android assembly and unit tests after the web build for
+M4, and protocol, reconnect and load checks when the server lands. Measure
+feedback latency and capture reliability on physical devices before release.
+
+Baseline commands passed in Docker Compose (424 web tests). The web build includes
+TypeScript checks. Android used JDK 17, SDK 35 and build tools 34.0.0.
+
+```sh
+docker compose run --rm dev cargo fmt --all -- --check
+docker compose run --rm dev cargo clippy --workspace --all-targets -- -D warnings
+docker compose run --rm dev cargo test --workspace
+docker compose run --rm dev pnpm -C web install --frozen-lockfile
+docker compose run --rm dev pnpm -C web wasm
+docker compose run --rm dev pnpm -C web lint
+docker compose run --rm dev pnpm -C web test
+docker compose run --rm dev pnpm -C web build
+docker compose run --rm e2e
+./android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest
+```
+
+## 2026-12-26 – Repeat phrase practice
+
+The first exercise is a four-note vocal drill. The reference playback and graph use the same pitches and timings. Each take uses the tuner's microphone and pitch detector. Recorded samples supply the playback audio and the time axis for the pitch trace, so pauses remain visible and a late entrance stays late on the graph.
+
+Keep the latest two takes in memory for comparison. Leaving practice clears the session. The APK includes the exercise and the installed PWA caches it together with the tuner. Future song import, looping, transposition and saved progress can build on these timings.
+
+## 2026-11-25 – Offline Android app
+
+The Android APK packages the production web build and uses the system WebView to run the existing AudioWorklet and Rust/WASM detector. A private HTTPS origin serves the bundled files and allows microphone capture in a secure context. The APK owns updates, so the web service worker is skipped on that origin.
+
+A hosted app would depend on a successful first download. A separate native UI and audio pipeline would duplicate the current tuner and need their own pitch and latency validation.
+
 ## 2026-11-08 – MVP architecture
 
 - **Decision:** Rust core (`core/`) with pitch detection (MPM) and music theory, exposed to the web via `wasm-bindgen` (`wasm/`). React + TypeScript + Vite PWA in `web/`. Docker Compose for the dev environment and the prototype.
@@ -153,6 +324,12 @@
   - Verify the domain in Google Search Console and Yandex Webmaster with DNS TXT records in Cloudflare, then submit `https://ktone.severnbli.dev/sitemap.xml` in both.
   - In Cloudflare, make sure Bot Fight Mode / Super Bot Fight Mode and any WAF rules allow verified bots (Googlebot, YandexBot, link preview fetchers such as TelegramBot), and that the "AI crawl" managed `robots.txt` option does not replace ours unless that is intended.
   - Check previews with the Facebook Sharing Debugger, Telegram's @WebpageBot and Google's Rich Results Test after deploy.
+
+### 2026-12-21 – Search indexing follow-up
+
+- The HTTP homepage permanently redirects to HTTPS. The HTTPS URL returns 200, matches the canonical link and sitemap, and allows crawling.
+- Google renders JavaScript before indexing. Keep the static HTML fallback visible until React replaces it, so a failed script still leaves useful content. The rendered idle prompt now explains the voice tuner and its note and cents readout in both supported languages.
+- Search Console reports the HTTPS URL as crawled but currently excluded. These changes improve the available page content, and indexing remains a Google decision.
 
 ## 2026-11-09 – UI redesign: dark stage, one-screen layout, chips and sheets
 

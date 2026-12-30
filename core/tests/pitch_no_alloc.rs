@@ -85,7 +85,7 @@ fn detect_and_process_do_not_allocate() {
     let mut mpm = Mpm::new(sr, n);
     let mut tracker = PitchTracker::new(sr, n, TrackerConfig::default());
     let mut drone_tracker = PitchTracker::new(sr, n, TrackerConfig::default());
-    // Low range mode: a 4096 frame, G1 and a leap up into the short window.
+    // Low range mode: a 2048 frame, G1 and a leap up into the short window.
     let low_n = LOW_RANGE_FRAME_SIZE;
     let low_config = TrackerConfig::for_hop(sr, 512).low_range(low_n, 512);
     let mut low_tracker = PitchTracker::new(sr, low_n, low_config);

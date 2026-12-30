@@ -85,7 +85,7 @@ describe('SettingsPanel', () => {
     const { last } = setup();
     const box = screen.getByRole('switch', { name: 'Низкий диапазон' });
     expect(box).not.toBeChecked();
-    expect(screen.getByText(/вниз до соль контроктавы/)).toBeInTheDocument();
+    expect(screen.getByText(/G1–C5/)).toBeInTheDocument();
     fireEvent.click(box);
     expect(last().lowRange).toBe(true);
     expect(box).toBeChecked();

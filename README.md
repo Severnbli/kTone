@@ -2,11 +2,17 @@
   <img src="assets/brand/banner-readme.png" alt="kTone" width="600">
 </p>
 
-<p align="center"><b>A smart pitch detector for people learning to sing.</b></p>
+<p align="center"><b>Voice tuner and score practice for singers.</b></p>
 
 <p align="center"><a href="https://ktone.severnbli.dev"><b>Try it at ktone.severnbli.dev</b></a></p>
 
 kTone listens to your voice and shows in real time which note you are singing, how many cents you are off, and whether you hit the target. Unlike a plain tuner it understands music notation: notes are spelled according to the selected key (F♯ in D major, G♭ in D♭ major), shown as scale degrees, and drawn on a staff in the selected clef.
+
+Open **Practice** to import a MusicXML, MXL, MIDI or MuseScore file. Choose a part, slow down the accompaniment and loop a passage. Review your intonation and timing after singing. Scores stay on your device. Switching to **Tuner** pauses the rehearsal and stops audio. Return to Practice to pick up where you left off.
+
+![Tuner on desktop and score practice on a phone](assets/brand/promo.png)
+
+For the development-only Party preview, start the Vite server and open [party.html](http://localhost:5173/party.html). Choose either tab, open Party and create a room or join with `KT4028`. Use the view selector to switch between the host and individual singers. The invitation QR opens the same demo with the code filled in. Each browser runs its own simulation with sample readings and a silent transport.
 
 ## Features
 
@@ -16,19 +22,33 @@ kTone listens to your voice and shows in real time which note you are singing, h
 - Staff in treble, treble 8vb, bass, alto and tenor clefs
 - Target note mode: pick a degree and octave, see it on the staff and the pitch curve, hear it in the drone
 - Pitch curve for the last few seconds
+- Repeat phrase: hear a four-note exercise, sing it back, then replay and compare your two most recent takes against the reference pitch contour. Recordings stay in memory for the current practice session.
 - Drone on the tonic or the target, filtered out of detection when it leaks from the speakers into the mic
 - Input level meter with too-quiet / too-loud / noisy-room hints, automatic noise gate, microphone choice
-- Voice range E2 to C6, and an optional low range mode down to G1 for octavist basses
+- Standard targets span E2–C6 and low-range targets span G1–C5. Tap the suggestion near the readout to switch when a sustained pitch falls in the other range.
 - Solfège with Russian octave names or letter names (C4), configurable A4 (415–466 Hz)
 - Installable PWA that works offline, on phones, tablets and desktops; Russian and English UI
 - Pitch detection in Rust (McLeod pitch method) compiled to WebAssembly, with low latency from voice to screen
 
+## Android
+
+The APK includes both modes, the audio worklet and Rust/WebAssembly detector. It works offline from the first launch on Android 8.0 or newer with an up-to-date Android System WebView. Tap Start and allow microphone access to tune. Leaving the app stops the microphone and drone.
+
+To build an installable debug APK, install Docker with Compose, JDK 17 or 21 and the Android SDK (platform 35 and build-tools 34.0.0). Point `ANDROID_HOME` at the SDK and run from the repository root:
+
+```sh
+./scripts/build-android.sh
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+With a production `web/dist` already built from the same checkout (including the WASM engine), run `./android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest` directly. For Android Studio, open the `android/` directory after building the web assets.
+
 ## Self-hosting
 
-kTone is a static web app served by nginx on port 80 inside the container. Images on Docker Hub:
+kTone is a static web app served by nginx on port 80 inside the container. To publish an image, manually run CI/CD in GitHub Actions on `main` or `dev`. Images on Docker Hub:
 
 - `severnbli/ktone:latest` – stable, built from `main`
-- `severnbli/ktone:dev` – the integration branch, updated on every merge
+- `severnbli/ktone:dev` – the integration branch, built from `dev`
 - `severnbli/ktone:<branch>-<sha>` – a specific build
 
 ### Docker Compose
@@ -82,6 +102,7 @@ The microphone works only on `localhost` or over HTTPS.
 core/     Rust: pitch detection (MPM) and music theory
 wasm/     WebAssembly bindings for the core
 web/      React + TypeScript PWA
+android/  Android app packaging the shared UI and WASM detector
 scripts/  build helpers (WASM build, icons, Open Graph and social preview images)
 assets/   brand sources
 docs/     decision log

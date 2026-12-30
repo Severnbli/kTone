@@ -58,6 +58,16 @@ export function DroneIcon() {
   );
 }
 
+export function ScoreIcon() {
+  return (
+    <svg {...base}>
+      <path d="M9 17V5l11-2v12M9 9l11-2" />
+      <ellipse cx="6" cy="17" rx="3" ry="2.5" />
+      <ellipse cx="17" cy="15" rx="3" ry="2.5" />
+    </svg>
+  );
+}
+
 export function TargetIcon() {
   return (
     <svg {...base}>

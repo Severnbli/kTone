@@ -1,8 +1,7 @@
 name: CI/CD
 
 on:
-  push:
-    branches: [main, dev]
+  workflow_dispatch:
   pull_request:
     branches: [main, dev]
 
@@ -21,6 +20,17 @@ env:
   IMAGE: severnbli/ktone
 
 jobs:
+  rooms:
+    name: Party room server
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci --prefix server --ignore-scripts
+      - run: npm test --prefix server
+
   core:
     name: Rust core
     runs-on: ubuntu-24.04
@@ -74,7 +84,9 @@ jobs:
   docker:
     name: Docker image
     needs: [core, web]
-    if: github.event_name == 'push'
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

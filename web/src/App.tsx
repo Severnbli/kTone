@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Practice } from './score/Practice';
+import { Library } from './score/ScoreLibrary';
+import type { Score } from './score/model';
 import { createAnalyzer } from './engine';
 import type { AnalyzerFactory } from './engine/types';
 import type { MediaDevicesLike } from './audio/devices';
@@ -15,6 +18,7 @@ import { CLEF_LABEL_KEY } from './components/clefLabels';
 import { DroneControls } from './components/DroneControls';
 import { SOURCE_URL } from './buildInfo';
 import { ChevronDownIcon, GearIcon, GitHubIcon, MicIcon, StopIcon } from './components/icons';
+import { Brand, ModeTabs, type Mode } from './components/ModeTabs';
 import { KeyPicker } from './components/KeyPicker';
 import { DebugOverlay } from './components/DebugOverlay';
 import { LevelMeter } from './components/LevelMeter';
@@ -30,6 +34,8 @@ import type { Strings } from './i18n/strings';
 import { compactNote, keyLabel } from './music/naming';
 import { fitTarget, targetNote } from './music/target';
 import { keySignature, spelledToMidi } from './music/theory';
+import { isAndroidApp } from './platform';
+import { PhrasePractice } from './practice/PhrasePractice';
 import { loadSettings, saveSettings, type Settings, type Theme } from './settings';
 
 type Status =
@@ -109,15 +115,20 @@ function Main({
   debug = debugRequested(window.location.search),
   settings,
   setSettings,
-}: AppProps & { settings: Settings; setSettings: (s: Settings) => void }) {
+}: AppProps & {
+  settings: Settings;
+  setSettings: (s: Settings) => void;
+}) {
   const { t, lang } = useI18n();
   const store = useMemo(() => new PitchStore(), []);
   const levels = useMemo(() => new LevelStore(), []);
   const debugStats = useMemo(() => (debug ? new DebugStats() : null), [debug]);
+  const [rangeHint, setRangeHint] = useState(0);
   const engineRef = useRef<PitchEngine | null>(null);
   engineRef.current ??= new PitchEngine(store, {
     factory,
     startMic,
+    onRangeHint: setRangeHint,
     now: () => performance.now(),
     visibility,
     levels,
@@ -152,6 +163,11 @@ function Main({
     wakeLockRef.current?.set('drone', hz !== null);
     setDroneHz(hz);
   }, []);
+  const [practice, setPractice] = useState<{ id: number; score: Score } | null>(null);
+  const [mode, setMode] = useState<Mode>('tuner');
+  const micRequest = useRef(0);
+
+  const [library, setLibrary] = useState(false);
   const [sheet, setSheet] = useState<SheetId>(null);
   const closeSheet = useCallback(() => setSheet(null), []);
   // Status messages from child components are portalled into the toast area.
@@ -173,7 +189,7 @@ function Main({
     });
   }, [micDeviceId]);
 
-  // Low range needs an analyzer with a longer frame: restarts the session.
+  // Changing range restarts the session with a new analyzer.
   const { lowRange } = settings;
   useEffect(() => {
     engineRef.current?.setLowRange(lowRange).catch((err: unknown) => {
@@ -200,11 +216,13 @@ function Main({
       setStatus('idle');
       return;
     }
+    const request = ++micRequest.current;
     setStatus('starting');
     try {
       await engine.start(analyzerSettingsRef.current);
-      setStatus(statusOf(engine.state));
+      if (request === micRequest.current) setStatus(statusOf(engine.state));
     } catch (err) {
+      if (request !== micRequest.current) return;
       setStatus(err instanceof MicError ? err.code : 'engine');
     }
   }, []);
@@ -221,7 +239,7 @@ function Main({
   }, []);
 
   const signature = keySignature(key);
-  const errorKey = ERROR_TEXT[status];
+  const errorKey = status === 'denied' && isAndroidApp() ? 'micDeniedAndroid' : ERROR_TEXT[status];
   const running = status === 'running';
   const active = running || status === 'suspended';
 
@@ -236,47 +254,82 @@ function Main({
   const keyName = keyLabel(key, lang);
   const clefName = t[CLEF_LABEL_KEY[clef]];
 
+  const tuning = mode === 'tuner';
+  const [phrase, setPhrase] = useState(false);
+  const practiceLink = useRef<HTMLButtonElement>(null);
+  const returningFromPhrase = useRef(false);
+  useEffect(() => {
+    if (returningFromPhrase.current) practiceLink.current?.focus();
+    returningFromPhrase.current = false;
+  }, [phrase]);
+  const rehearsing = !tuning && !library && !!practice;
+
+  function stopAudio() {
+    micRequest.current++;
+    void engineRef.current?.stop();
+    setStatus('idle');
+    onDronePlaying(null);
+    wakeLockRef.current?.set('mic', false);
+  }
+
+  function switchMode(next: Mode) {
+    if (mode === next) return;
+    stopAudio();
+    setPhrase(false);
+    setMode(next);
+  }
+
+  const onPlayback = useCallback((running: boolean) => {
+    wakeLockRef.current?.set('practice', running);
+  }, []);
+
   return (
     <div className="app" data-active={active}>
       <header className="topbar">
-        <h1 className="brand">
-          <img
-            className="brand-logo"
-            src="/icons/icon-192.png"
-            alt={t.appTitle}
-            width="32"
-            height="32"
-          />
-          <span className="brand-word" aria-hidden="true">
-            {t.appTitle}
-          </span>
-        </h1>
-        <div className="chips">
-          <button
-            type="button"
-            className="chip"
-            data-testid="key-badge"
-            aria-haspopup="dialog"
-            aria-expanded={sheet === 'key'}
-            aria-label={t.keyChip.replace('{value}', keyName)}
-            onClick={() => setSheet('key')}
-          >
-            <span className="chip-text">{keyName}</span>
-            <ChevronDownIcon />
-          </button>
-          <button
-            type="button"
-            className="chip chip-clef"
-            data-testid="clef-chip"
-            aria-haspopup="dialog"
-            aria-expanded={sheet === 'clef'}
-            aria-label={t.clefChip.replace('{value}', clefName)}
-            onClick={() => setSheet('clef')}
-          >
-            <ClefGlyph clef={clef} />
-            <span className="chip-text chip-clef-name">{clefName}</span>
-          </button>
-        </div>
+        <Brand />
+        <ModeTabs mode={mode} onChange={switchMode} />
+        {tuning ? (
+          <div className="chips">
+            <button
+              type="button"
+              className="chip"
+              data-testid="key-badge"
+              aria-haspopup="dialog"
+              aria-expanded={sheet === 'key'}
+              aria-label={t.keyChip.replace('{value}', keyName)}
+              onClick={() => setSheet('key')}
+            >
+              <span className="chip-text">{keyName}</span>
+              <ChevronDownIcon />
+            </button>
+            <button
+              type="button"
+              className="chip chip-clef"
+              data-testid="clef-chip"
+              aria-haspopup="dialog"
+              aria-expanded={sheet === 'clef'}
+              aria-label={t.clefChip.replace('{value}', clefName)}
+              onClick={() => setSheet('clef')}
+            >
+              <ClefGlyph clef={clef} />
+              <span className="chip-text chip-clef-name">{clefName}</span>
+            </button>
+          </div>
+        ) : (
+          <div className="chips">
+            {rehearsing && (
+              <button
+                className="chip"
+                onClick={() => {
+                  stopAudio();
+                  setLibrary(true);
+                }}
+              >
+                {t.scores}
+              </button>
+            )}
+          </div>
+        )}
         <a
           className="icon-btn icon-btn-quiet header-source"
           href={SOURCE_URL}
@@ -300,95 +353,182 @@ function Main({
         </button>
       </header>
 
-      <main className="stage">
-        <div className="readout">
-          <div className="panel note-panel">
-            <NoteDisplay
-              store={store}
-              naming={settings.naming}
-              degreeStyle={settings.degreeStyle}
-              hint={status === 'suspended' ? t.micPaused : running ? t.silence : t.idle}
-              target={tNote}
-            />
-          </div>
-          <div className="panel staff-panel">
-            <Staff store={store} clef={clef} signature={signature} target={tNote} />
-          </div>
-        </div>
+      <div
+        id="tuner-panel"
+        role="tabpanel"
+        aria-labelledby="tuner-tab"
+        hidden={!tuning}
+        className="mode-panel"
+      >
+        {tuning && (
+          <>
+            <main className="stage">
+              <div className="readout">
+                <div className="panel note-panel">
+                  <NoteDisplay
+                    store={store}
+                    naming={settings.naming}
+                    degreeStyle={settings.degreeStyle}
+                    hint={status === 'suspended' ? t.micPaused : running ? t.silence : t.idle}
+                    target={tNote}
+                  />
+                </div>
+                <div className="panel staff-panel">
+                  <Staff store={store} clef={clef} signature={signature} target={tNote} />
+                </div>
+              </div>
 
-        <div className="panel gauge-panel">
-          <CentsGauge store={store} zones={settings.zones} targetMidi={tMidi} />
-        </div>
-
-        <div className="panel curve-panel">
-          <PitchCurve
-            store={store}
-            keySpec={key}
-            naming={settings.naming}
-            zones={settings.zones}
-            targetMidi={tMidi}
-            targetLabel={tNote ? compactNote(tNote, settings.naming, lang) : ''}
-          />
-        </div>
-
-        <LevelMeter levels={levels} hintHost={toastHost} />
-        {debugStats && <DebugOverlay stats={debugStats} />}
-      </main>
-
-      <footer className="dock">
-        <div className="toasts" ref={setToastHost}>
-          {errorKey && (
-            <div className="toast error" role="alert">
-              <span>{t[errorKey]}</span>
-              {status === 'suspended' && (
+              {running && rangeHint !== 0 && (
                 <button
                   type="button"
-                  className="btn small"
-                  onClick={() => void resume()}
-                  data-testid="resume"
+                  className="chip range-hint"
+                  data-testid="range-hint"
+                  onClick={() => {
+                    const lowRange = rangeHint < 0;
+                    setRangeHint(0);
+                    setSettings({
+                      ...settings,
+                      lowRange,
+                      target: fitTarget(target, key, lowRange),
+                    });
+                  }}
                 >
-                  {t.resume}
+                  {rangeHint < 0 ? t.switchToLow : t.switchToStandard}
                 </button>
               )}
-            </div>
-          )}
-        </div>
-        <div className="dock-bar">
-          <DroneControls
-            settings={settings}
-            naming={settings.naming}
-            onChange={(drone) => setSettings({ ...settings, drone })}
-            onDroneTargetChange={(droneTarget) => setSettings({ ...settings, droneTarget })}
-            onPlayingChange={onDronePlaying}
-            store={store}
-            visibility={visibility}
-            toastHost={toastHost}
-          />
-          <button
-            type="button"
-            className={active ? 'start-btn stop' : 'start-btn'}
-            onClick={() => void toggle()}
-            disabled={status === 'starting'}
-            data-testid="start-stop"
-          >
-            {active ? <StopIcon /> : <MicIcon />}
-            <span className="start-label">
-              {status === 'starting' ? t.starting : active ? t.stop : t.start}
-            </span>
-          </button>
-          <TargetControls
-            target={target}
-            keySpec={key}
-            clef={clef}
-            naming={settings.naming}
-            degreeStyle={settings.degreeStyle}
-            lowRange={settings.lowRange}
-            onChange={(next) => setSettings({ ...settings, target: next })}
-            store={store}
-          />
-        </div>
-      </footer>
+              <div className="panel gauge-panel">
+                <CentsGauge store={store} zones={settings.zones} targetMidi={tMidi} />
+              </div>
 
+              <div className="panel curve-panel">
+                <PitchCurve
+                  store={store}
+                  keySpec={key}
+                  naming={settings.naming}
+                  zones={settings.zones}
+                  targetMidi={tMidi}
+                  targetLabel={tNote ? compactNote(tNote, settings.naming, lang) : ''}
+                />
+              </div>
+
+              <LevelMeter levels={levels} hintHost={toastHost} />
+              {debugStats && <DebugOverlay stats={debugStats} />}
+            </main>
+
+            <footer className="dock">
+              <div className="toasts" ref={setToastHost}>
+                {errorKey && (
+                  <div className="toast error" role="alert">
+                    <span>{t[errorKey]}</span>
+                    {status === 'suspended' && (
+                      <button
+                        type="button"
+                        className="btn small"
+                        onClick={() => void resume()}
+                        data-testid="resume"
+                      >
+                        {t.resume}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className="dock-bar">
+                <DroneControls
+                  settings={settings}
+                  naming={settings.naming}
+                  onChange={(drone) => setSettings({ ...settings, drone })}
+                  onDroneTargetChange={(droneTarget) => setSettings({ ...settings, droneTarget })}
+                  onPlayingChange={onDronePlaying}
+                  store={store}
+                  visibility={visibility}
+                  toastHost={toastHost}
+                />
+                <button
+                  type="button"
+                  className={active ? 'start-btn stop' : 'start-btn'}
+                  onClick={() => void toggle()}
+                  disabled={status === 'starting'}
+                  data-testid="start-stop"
+                >
+                  {active ? <StopIcon /> : <MicIcon />}
+                  <span className="start-label">
+                    {status === 'starting' ? t.starting : active ? t.stop : t.start}
+                  </span>
+                </button>
+                <TargetControls
+                  target={target}
+                  keySpec={key}
+                  clef={clef}
+                  naming={settings.naming}
+                  degreeStyle={settings.degreeStyle}
+                  lowRange={settings.lowRange}
+                  onChange={(next) => setSettings({ ...settings, target: next })}
+                  store={store}
+                />
+              </div>
+            </footer>
+          </>
+        )}
+      </div>
+      <div
+        id="practice-panel"
+        role="tabpanel"
+        aria-labelledby="practice-tab"
+        hidden={tuning}
+        className="mode-panel"
+      >
+        {practice && (
+          <Practice
+            key={practice.id}
+            visible={rehearsing}
+            score={practice.score}
+            onPlayback={onPlayback}
+            settings={settings}
+            store={store}
+            listening={rehearsing && active}
+            starting={rehearsing && status === 'starting'}
+            toggleMic={() => void toggle()}
+            micError={errorKey ? t[errorKey] : undefined}
+          />
+        )}
+        {!tuning && phrase && (
+          <PhrasePractice
+            settings={settings}
+            onPlayback={onPlayback}
+            onExit={() => {
+              returningFromPhrase.current = true;
+              setPhrase(false);
+            }}
+          />
+        )}
+        {!tuning && !rehearsing && !phrase && (
+          <main className="library-page">
+            <button
+              type="button"
+              className="chip"
+              ref={practiceLink}
+              data-testid="open-practice"
+              onClick={() => {
+                stopAudio();
+                setPhrase(true);
+              }}
+            >
+              {t.repeatPhrase}
+            </button>
+            <h2>{t.scores}</h2>
+            <Library
+              onOpen={(id, score) => {
+                if (practice?.id !== id) setPractice({ id, score });
+                setLibrary(false);
+              }}
+              onDelete={(id) => {
+                if (practice?.id === id) setPractice(null);
+              }}
+            />
+          </main>
+        )}
+      </div>
       <Sheet
         open={sheet === 'settings'}
         onClose={closeSheet}

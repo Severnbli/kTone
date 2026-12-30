@@ -17,6 +17,7 @@ export const targetMinMidi = (lowRange = false) =>
   lowRange ? TARGET_LOW_MIN_MIDI : TARGET_MIN_MIDI;
 /** Highest target: C6 (soprano). */
 export const TARGET_MAX_MIDI = 84;
+export const TARGET_LOW_MAX_MIDI = 72;
 export const DEGREES = [1, 2, 3, 4, 5, 6, 7] as const;
 
 export interface Target {
@@ -49,7 +50,7 @@ export function targetMidi(key: KeySpec, degree: number, octave: number): number
 }
 
 /**
- * Octaves in which the degree lies inside the voice range E2–C6 (G1–C6 in
+ * Octaves in which the degree lies inside the voice range E2–C6 (G1–C5 in
  * low range mode). Never empty.
  */
 export function octaveRange(
@@ -58,9 +59,10 @@ export function octaveRange(
   lowRange = false,
 ): { min: number; max: number } {
   const base = targetMidi(key, degree, 0);
+  const ceiling = lowRange ? TARGET_LOW_MAX_MIDI : TARGET_MAX_MIDI;
   return {
     min: Math.ceil((targetMinMidi(lowRange) - base) / 12),
-    max: Math.floor((TARGET_MAX_MIDI - base) / 12),
+    max: Math.floor((ceiling - base) / 12),
   };
 }
 

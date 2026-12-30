@@ -4,7 +4,7 @@ import type { Analyzer, AnalyzerSettings } from '../engine/types';
 import { fakeMic, fakeVisibility, flush } from '../test/fakes';
 import { DebugStats } from './debugStats';
 import { LevelStore } from './level';
-import { MicError, classifyMicError } from './mic';
+import { MicError, classifyMicError, type MicSession, type StartMic } from './mic';
 import { PitchEngine, type EngineState } from './pitchEngine';
 import { PitchStore } from './pitchStore';
 
@@ -213,6 +213,94 @@ describe('PitchEngine lifecycle', () => {
     return { mic, visibility, store, engine, states };
   }
 
+  it('cancels mic setup on stop and releases a late permission grant without loading an analyzer', async () => {
+    let grant!: (mic: MicSession) => void;
+    const open = vi.fn<StartMic>(
+      () =>
+        new Promise((resolve) => {
+          grant = resolve;
+        }),
+    );
+    const factory = vi.fn(createMockAnalyzer);
+    const engine = new PitchEngine(new PitchStore(), { startMic: open, factory, now: () => 0 });
+    const start = engine.start(settings);
+    await engine.stop();
+    expect(open.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    const late = fakeMic();
+    grant(await late.startMic(() => {}));
+    await start;
+    expect(late.stop).toHaveBeenCalledOnce();
+    expect(factory).not.toHaveBeenCalled();
+    expect(engine.state).toEqual({ status: 'idle', stopReason: 'user' });
+  });
+
+  it('releases the mic immediately while an analyzer is loading and disposes the late analyzer once', async () => {
+    const mic = fakeMic();
+    let loaded!: (analyzer: Analyzer) => void;
+    const factory = vi.fn(
+      () =>
+        new Promise<Analyzer>((resolve) => {
+          loaded = resolve;
+        }),
+    );
+    const engine = new PitchEngine(new PitchStore(), {
+      startMic: mic.startMic,
+      factory,
+      now: () => 0,
+    });
+    const start = engine.start(settings);
+    await flush();
+    expect(factory).toHaveBeenCalledOnce();
+    await engine.stop();
+    await engine.stop();
+    expect(mic.stop).toHaveBeenCalledOnce();
+    const analyzer = await createMockAnalyzer(48000);
+    const dispose = vi.spyOn(analyzer, 'dispose');
+    loaded(analyzer);
+    await start;
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(mic.stop).toHaveBeenCalledOnce();
+    expect(engine.running).toBe(false);
+  });
+
+  it('does not reopen the microphone when a pending device switch is followed by stop', async () => {
+    const { engine, mic } = setup();
+    let closed!: () => void;
+    mic.stop.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          closed = () => resolve(undefined);
+        }),
+    );
+    await engine.start(settings);
+    const switchDevice = engine.setDevice('usb');
+    await engine.stop();
+    closed();
+    await switchDevice;
+    expect(mic.startMic).toHaveBeenCalledTimes(1);
+    expect(mic.stop).toHaveBeenCalledOnce();
+    expect(engine.state).toEqual({ status: 'idle', stopReason: 'user' });
+  });
+
+  it('keeps the newer session running when an earlier stop finishes', async () => {
+    const { engine, mic } = setup();
+    let closed!: () => void;
+    mic.stop.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          closed = () => resolve(undefined);
+        }),
+    );
+    await engine.start(settings);
+    const stop = engine.stop();
+    await engine.start(settings);
+    closed();
+    await stop;
+    expect(engine.running).toBe(true);
+    expect(engine.state.status).toBe('running');
+    await engine.stop();
+  });
+
   it('reports running after start and idle/user after stop', async () => {
     const { engine, states, visibility } = setup();
     await engine.start(settings);
@@ -351,6 +439,16 @@ describe('PitchEngine input device', () => {
     expect(deviceOf(1)).toBe('usb-1');
   });
 
+  it('cancels a device restart when the singer leaves during teardown', async () => {
+    const { engine, mic } = setup();
+    await engine.start(settings);
+    const switching = engine.setDevice('usb-1');
+    await engine.stop();
+    await switching;
+    expect(mic.startMic).toHaveBeenCalledOnce();
+    expect(engine.running).toBe(false);
+  });
+
   it('restarts the mic session on a device change while running', async () => {
     const { engine, mic, store, states, deviceOf } = setup();
     await engine.start(settings);
@@ -417,17 +515,17 @@ describe('PitchEngine low range', () => {
     const { engine, mic, store, factory } = setup();
     await engine.start(settings);
     expect(factory).toHaveBeenLastCalledWith(expect.any(Number), { lowRange: false });
-    mic.feedSine(G1, 4096 + 512 * 8);
+    mic.feedSine(G1, 2048 + 512 * 8);
     expect(store.getNote()).toBeNull();
   });
 
-  it('builds a long-frame analyzer for the next session', async () => {
+  it('builds a low-range analyzer for the next session', async () => {
     const { engine, mic, store, factory } = setup();
     await engine.setLowRange(true);
     expect(mic.startMic).not.toHaveBeenCalled();
     await engine.start(settings);
     expect(factory).toHaveBeenLastCalledWith(expect.any(Number), { lowRange: true });
-    mic.feedSine(G1, 4096 + 512 * 8);
+    mic.feedSine(G1, 2048 + 512 * 8);
     expect(store.getNote()?.stableMidi).toBe(31);
   });
 
@@ -439,7 +537,7 @@ describe('PitchEngine low range', () => {
     expect(mic.startMic).toHaveBeenCalledTimes(2);
     expect(factory).toHaveBeenLastCalledWith(expect.any(Number), { lowRange: true });
     expect(states.map((s) => s.status)).toEqual(['running']);
-    mic.feedSine(G1, 4096 + 512 * 8);
+    mic.feedSine(G1, 2048 + 512 * 8);
     expect(store.getNote()?.stableMidi).toBe(31);
 
     // Same value: nothing happens.

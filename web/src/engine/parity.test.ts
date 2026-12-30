@@ -243,9 +243,9 @@ describe.skipIf(!hasWasm)('mock vs WASM engine in low range mode', () => {
     return list;
   }
 
-  it('both use the long frame', async () => {
+  it('both use the standard frame and hop', async () => {
     for (const [engine, a] of await lowEngines()) {
-      expect(a.frameSize, engine).toBe(4096);
+      expect(a.frameSize, engine).toBe(2048);
       expect(a.hopSize, engine).toBe(512);
       a.dispose();
     }
@@ -260,6 +260,22 @@ describe.skipIf(!hasWasm)('mock vs WASM engine in low range mode', () => {
       const shown = notes(out, 0, 1);
       expect(shown.length, engine).toBeGreaterThan(80);
       expect(new Set(shown), engine).toEqual(new Set([midi]));
+      a.dispose();
+    }
+  });
+
+  it('reports the other range separately from the displayed pitch', async () => {
+    for (const [engine, a] of await lowEngines()) {
+      for (const [note, hint] of [
+        [28, 0],
+        [29, 0],
+        [73, 1],
+      ]) {
+        expect(a.process(synth(1, () => note).subarray(0, a.frameSize)), engine).toBeNull();
+        expect(a.rangeHint, engine).toBe(hint);
+      }
+      expect(a.process(synth(1, () => 72).subarray(0, a.frameSize))?.stableMidi, engine).toBe(72);
+      expect(a.rangeHint, engine).toBe(0);
       a.dispose();
     }
   });

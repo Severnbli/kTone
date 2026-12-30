@@ -78,6 +78,8 @@ export interface Analyzer {
   setDrone(hz: number | null, filter: boolean): void;
   /** True when the last `process` call heard the drone leaking into the microphone. */
   readonly droneLeak: boolean;
+  /** Last frame's suggestion: -1 for bass, 1 for standard, 0 for neither. */
+  readonly rangeHint: number;
   /**
    * Background noise floor (linear RMS) measured while listening, or null
    * while it is still being measured. Updated by every `process` call,
@@ -100,12 +102,7 @@ export interface Analyzer {
 }
 
 export interface AnalyzerOptions {
-  /**
-   * Low range mode: notes down to G1 (49 Hz) for octavist basses, analyzed
-   * on a longer frame (4096 samples instead of 2048): a new note shows about
-   * 40 ms later.
-   * Off: the lowest note is about C♯2 (70 Hz), E2 with margin.
-   */
+  /** Shift the target range from E2–C6 to G1–C5 with the same input frame. */
   lowRange?: boolean;
 }
 

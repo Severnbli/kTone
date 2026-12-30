@@ -4,53 +4,60 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#0b0918" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f5f3fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c1627" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f7f4eb" media="(prefers-color-scheme: light)" />
     <link rel="icon" href="/icons/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" href="/icons/favicon-32.png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>kTone – Оффлайн тюнер для голоса: нота, центы, тональность</title>
+    <title>kTone – Тюнер для голоса и пение по нотам офлайн</title>
 
     <!-- SEO and link previews; the site origin comes from VITE_SITE_URL (seo/site.ts). -->
     <meta
       name="description"
-      content="Оффлайн тюнер для вокалистов: нота и отклонение в центах в реальном времени, учёт тональности, нотный стан, кривая высоты и бурдон."
+      content="Тюнер для вокалистов показывает ноту и отклонение в центах. Разучивайте свою партию по файлам MusicXML, MXL, MIDI и MuseScore с сопровождением офлайн."
     />
     <link rel="canonical" href="%VITE_SITE_URL%/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="kTone" />
-    <meta property="og:title" content="kTone – тюнер для голоса" />
+    <meta property="og:title" content="kTone – тюнер для голоса и пение по нотам" />
     <meta
       property="og:description"
-      content="Оффлайн тюнер для вокалистов. Показывает ноту на нотном стане, отклонение в центах и попадание в цель с учётом тональности."
+      content="Проверяйте высоту голоса и разучивайте свою партию по нотам. Импортируйте MusicXML, MXL, MIDI и MuseScore, меняйте темп и следите за точностью пения."
     />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/og-image.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Логотип kTone и подпись «Тюнер для голоса»" />
+    <meta property="og:image:alt" content="Логотип kTone и подпись «Тюнер и пение по нотам»" />
     <meta property="og:locale" content="ru_RU" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="kTone – тюнер для голоса" />
+    <meta name="twitter:title" content="kTone – тюнер для голоса и пение по нотам" />
     <meta
       name="twitter:description"
-      content="Оффлайн тюнер для вокалистов. Нота, центы и тональность в реальном времени."
+      content="Проверяйте высоту голоса и разучивайте вокальные партии по файлам MusicXML, MXL, MIDI и MuseScore."
     />
     <meta name="twitter:image" content="%VITE_SITE_URL%/og-image.png" />
-    <meta name="twitter:image:alt" content="Логотип kTone и подпись «Тюнер для голоса»" />
+    <meta name="twitter:image:alt" content="Логотип kTone и подпись «Тюнер и пение по нотам»" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "kTone",
         "url": "%VITE_SITE_URL%/",
-        "description": "Оффлайн тюнер для вокалистов: нота и отклонение в центах в реальном времени, учёт тональности, нотный стан, кривая высоты и бурдон.",
+        "description": "Тюнер для вокалистов показывает ноту и отклонение в центах. Разучивайте свою партию по файлам MusicXML, MXL, MIDI и MuseScore с сопровождением офлайн.",
+        "featureList": [
+          "Тюнер для голоса с отображением ноты и отклонения в центах",
+          "Импорт партитур MusicXML, MXL, MIDI и MuseScore",
+          "Выбор вокальной партии, изменение темпа и повтор тактов",
+          "Отчёт о точности интонации и времени вступления",
+          "Работа офлайн"
+        ],
         "applicationCategory": ["MusicApplication", "EducationalApplication"],
         "operatingSystem": "Any (web browser)",
-        "browserRequirements": "Requires JavaScript and microphone access",
+        "browserRequirements": "Requires JavaScript. Live pitch detection requires microphone access.",
         "inLanguage": ["ru", "en"],
         "image": "%VITE_SITE_URL%/og-image.png",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
@@ -65,19 +72,13 @@
       }
     </script>
 
-    <!-- Static fallback inside #root: shown to crawlers and to browsers without
-         JavaScript, hidden as soon as JavaScript runs (React replaces it). -->
-    <script>
-      document.documentElement.classList.add('js');
-    </script>
+    <!-- Static fallback inside #root: visible until React replaces it, including
+         when JavaScript is unavailable or the app fails to load. -->
     <style>
-      /* Same dark "stage" palette as src/styles.css; light when the system asks. */
-      .js .seo-fallback {
-        display: none;
-      }
+      /* Same dark studio palette as src/styles.css; light when the system asks. */
       body:has(.seo-fallback) {
         margin: 0;
-        background: #0b0918;
+        background: #0c1627;
       }
       .seo-fallback {
         max-width: 40rem;
@@ -90,22 +91,22 @@
           Roboto,
           sans-serif;
         line-height: 1.5;
-        color: #f5f3ff;
+        color: #fcf9ef;
       }
       .seo-fallback h1,
       .seo-fallback a {
-        color: #d8b4fe;
+        color: #9bc5ff;
       }
       @media (prefers-color-scheme: light) {
         body:has(.seo-fallback) {
-          background: #f5f3fb;
+          background: #f7f4eb;
         }
         .seo-fallback {
-          color: #17122b;
+          color: #102039;
         }
         .seo-fallback h1,
         .seo-fallback a {
-          color: #6d28d9;
+          color: #1749dd;
         }
       }
     </style>
@@ -113,11 +114,18 @@
   <body>
     <div id="root">
       <main class="seo-fallback">
-        <h1>kTone – тюнер для голоса</h1>
+        <h1>kTone – тюнер для голоса и пение по нотам</h1>
         <p>
           kTone слушает микрофон и в реальном времени показывает, какую ноту вы поёте, на сколько
           центов отклоняетесь и попали ли в цель. Для тех, кто учится петь.
         </p>
+        <h2>Пение по нотам</h2>
+        <p>
+          Откройте партитуру в формате MusicXML, MXL, MIDI или MuseScore (MSCX, MSCZ). Выберите свою
+          партию, замедлите сопровождение и повторяйте нужные такты. После занятия посмотрите, какие
+          ноты вы спели точно и где вступили раньше или позже. Партитуры сохраняются на устройстве.
+        </p>
+        <h2>Тюнер для голоса</h2>
         <ul>
           <li>Нота и отклонение в центах в реальном времени, зоны попадания.</li>
           <li>

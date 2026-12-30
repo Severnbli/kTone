@@ -125,26 +125,26 @@ describe('octave bounds (E2–C6)', () => {
   });
 });
 
-describe('octave bounds in low range mode (G1–C6)', () => {
+describe('octave bounds in low range mode (G1–C5)', () => {
   it('C major: I down to octave 2, V down to G1', () => {
     expect(targetMinMidi(true)).toBe(TARGET_LOW_MIN_MIDI);
     expect(targetMinMidi(false)).toBe(TARGET_MIN_MIDI);
-    expect(octaveRange(C, 1, true)).toEqual({ min: 2, max: 6 });
-    expect(octaveRange(C, 5, true)).toEqual({ min: 1, max: 5 });
+    expect(octaveRange(C, 1, true)).toEqual({ min: 2, max: 5 });
+    expect(octaveRange(C, 5, true)).toEqual({ min: 1, max: 4 });
     expect(octaveRange(C, 5)).toEqual({ min: 2, max: 5 });
     expect(targetMidi(C, 5, 1)).toBe(31);
     // F♯1 is under G1.
     expect(octaveRange(key('D', 0, 'major'), 3, true).min).toBe(2);
   });
 
-  it('every key and degree: exactly the octaves inside G1–C6', () => {
+  it('every key and degree: exactly the octaves inside G1–C5', () => {
     for (const k of ALL_KEYS) {
       for (let d = 1; d <= 7; d++) {
         const { min, max } = octaveRange(k, d, true);
         expect(min).toBeLessThanOrEqual(octaveRange(k, d).min);
         expect(targetMidi(k, d, min)).toBeGreaterThanOrEqual(TARGET_LOW_MIN_MIDI);
         expect(targetMidi(k, d, min - 1)).toBeLessThan(TARGET_LOW_MIN_MIDI);
-        expect(max).toBe(octaveRange(k, d).max);
+        expect(max).toBe(octaveRange(k, d).max - 1);
       }
     }
   });

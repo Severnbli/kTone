@@ -38,6 +38,8 @@ export interface MicSession {
 }
 
 export interface MicOptions {
+  /** Cancel a pending permission request or worklet setup; call stop() on an open session. */
+  signal?: AbortSignal;
   /** Samples per block posted by the worklet. */
   blockSize?: number;
   /** Called when the session state changes (not called for `stop()`). */
@@ -171,7 +173,7 @@ export function contextLatency(ctx: {
 }
 
 export const startMic: StartMic = async (onBlock, options = {}) => {
-  const { blockSize = 512, onStateChange, deviceId } = options;
+  const { blockSize = 512, onStateChange, deviceId, signal } = options;
   if (
     typeof navigator === 'undefined' ||
     !navigator.mediaDevices?.getUserMedia ||
@@ -181,12 +183,28 @@ export const startMic: StartMic = async (onBlock, options = {}) => {
     throw new MicError('unsupported');
   }
   const md = navigator.mediaDevices;
-  const stream = await openMicStream((c) => md.getUserMedia(c), deviceId);
-
-  const ctx = new AudioContext({ latencyHint: 'interactive' });
+  const checkCancelled = () => {
+    if (signal?.aborted) throw new DOMException('Microphone opening cancelled', 'AbortError');
+  };
+  const stream = await openMicStream((constraints) => {
+    checkCancelled();
+    return md.getUserMedia(constraints);
+  }, deviceId);
+  const stopTracks = () => stream.getTracks().forEach((track) => track.stop());
+  let openingContext: AudioContext | undefined;
+  const cancelOpening = () => {
+    stopTracks();
+    void openingContext?.close().catch(() => undefined);
+  };
+  signal?.addEventListener('abort', cancelOpening, { once: true });
   try {
+    checkCancelled();
+    const ctx = new AudioContext({ latencyHint: 'interactive' });
+    openingContext = ctx;
     await ctx.resume();
+    checkCancelled();
     await ctx.audioWorklet.addModule(WORKLET_URL);
+    checkCancelled();
     const source = ctx.createMediaStreamSource(stream);
     const node = new AudioWorkletNode(ctx, 'ktone-capture', {
       numberOfInputs: 1,
@@ -226,13 +244,18 @@ export const startMic: StartMic = async (onBlock, options = {}) => {
         source.disconnect();
         node.disconnect();
         mute.disconnect();
-        stream.getTracks().forEach((t) => t.stop());
+        stopTracks();
         await ctx.close().catch(() => undefined);
       },
     };
   } catch (err) {
-    stream.getTracks().forEach((t) => t.stop());
-    await ctx.close().catch(() => undefined);
+    stopTracks();
+    if (openingContext && openingContext.state !== 'closed') {
+      await openingContext.close().catch(() => undefined);
+    }
+    checkCancelled();
     throw new MicError('error', err);
+  } finally {
+    signal?.removeEventListener('abort', cancelOpening);
   }
 };

@@ -1,3 +1,4 @@
+import { validSamples } from '../web/src/party/pitch.ts';
 import { randomBytes, randomInt } from 'node:crypto';
 import { maxScoreBytes, sharedTimeline } from '../web/src/score/shared.ts';
 
@@ -43,7 +44,7 @@ export class Rooms {
     const transport = room.transport;
     if (!transport?.playing) return;
     const now = this.now();
-    const elapsed = ((now - transport.startedAt) * transport.speed) / 1000;
+    const elapsed = (Math.max(0, now - transport.startedAt) * transport.speed) / 1000;
     const position = transport.position + elapsed;
     transport.position = transport.loop
       ? position % room.duration
@@ -114,7 +115,7 @@ export class Rooms {
       transpose,
       playing,
       loop,
-      startedAt: this.now(),
+      startedAt: this.now() + (playing && !room.transport.playing ? 2000 : 0),
     };
     return true;
   }
@@ -206,6 +207,9 @@ export class Rooms {
 
   attach(socket, member) {
     member.socket = socket;
+    member.sequence = 0;
+    member.timestamps = new Map();
+    member.forwarded = undefined;
     member.room.activity = this.now();
     send(socket, { type: 'session', id: member.id, token: member.token });
     if (member.room.frame) sendScore(socket, member.room.frame);
@@ -225,8 +229,41 @@ export class Rooms {
     for (const member of room.members.values()) this.remove(member);
   }
 
+  pitch(member, { sequence, revision, samples }) {
+    const { room } = member;
+    const now = this.now();
+    if (!Number.isSafeInteger(sequence) || sequence <= (member.sequence ?? 0) ||
+        !Number.isSafeInteger(revision) || revision > room.revision ||
+        !Array.isArray(samples) || samples.length > 4) return false;
+    if (revision !== room.revision) return true;
+    if (!validSamples(samples, room.score)) return false;
+    const timestamps = new Map(member.timestamps);
+    for (const {input,at,part} of samples) {
+      if (at <= (timestamps.get(input) ?? -Infinity) || at < now - 2000 || at > now + 250 ||
+          (input === 0 && part !== member.part)) return false;
+      timestamps.set(input, at);
+    }
+    member.sequence = sequence;
+    member.timestamps = timestamps;
+    if (now - (member.forwarded ?? -Infinity) < 100 && samples.length)
+      return true;
+    member.forwarded = now;
+    room.activity = now;
+    for (const target of room.members.values()) {
+      if (target.socket && target.socket.bufferedAmount < 16384)
+        send(target.socket, { type: 'pitch', id: member.id, revision, sequence, samples });
+    }
+    return true;
+  }
+
   action(member, message) {
     const { room, id } = member;
+    if (message.type === 'pitch') return this.pitch(member, message);
+    if (message.type === 'ping') {
+      if (!Number.isFinite(message.sent) || message.sent < 0) return false;
+      send(member.socket, { type: 'pong', sent: message.sent, now: this.now() });
+      return true;
+    }
     if (message.type === 'ready' && typeof message.ready === 'boolean') {
       member.ready = message.ready;
     } else if (message.type === 'leave' || (id === 0 && message.type === 'end')) {

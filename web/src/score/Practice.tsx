@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Inputs } from '../party/Inputs';
 import { CentsGauge } from '../components/CentsGauge';
 import { MicIcon, PlayIcon } from '../components/icons';
 import { NoteDisplay } from '../components/NoteDisplay';
@@ -36,6 +37,7 @@ export function Practice({
 }: Props) {
   const { t } = useI18n();
   const track = useMemo(() => timeline(score), [score]);
+  const [ensemble, setEnsemble] = useState(false);
   const [part, setPart] = useState(score.parts[0].id);
   const grid = useMemo(() => beats(score, track, part), [score, track, part]);
   const [speed, setSpeed] = useState(1);
@@ -148,7 +150,12 @@ export function Practice({
                 ? '●'
                 : '○')}
           </output>
-          <button className="btn" aria-pressed={listening} disabled={starting} onClick={toggleMic}>
+          <button
+            className="btn"
+            aria-pressed={listening}
+            disabled={starting || ensemble}
+            onClick={toggleMic}
+          >
             <MicIcon /> {t.mic}
           </button>
         </div>
@@ -186,6 +193,25 @@ export function Practice({
           observe={player.observe}
           running={player.running && listening}
         />
+        <button
+          className="btn"
+          aria-pressed={ensemble}
+          disabled={listening || starting}
+          onClick={() => setEnsemble(!ensemble)}
+        >
+          {settings.lang === 'ru' ? 'Несколько микрофонов' : 'Multiple microphones'}
+        </button>
+        {ensemble && visible && (
+          <Inputs
+            settings={settings}
+            score={score}
+            track={track}
+            part={part}
+            observe={player.observe}
+            speed={speed}
+            transpose={transpose}
+          />
+        )}
         <details className="practice-settings">
           <summary>{t.playbackSettings}</summary>
           {!silent && <p>{t.headphones}</p>}

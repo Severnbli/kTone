@@ -119,3 +119,10 @@ it('timestamps observations only during playback and separates loops and seeks',
   player.pause();
   expect(player.observation()).toBeNull();
 });
+
+it('schedules room clicks and notes against the supplied audio deadline', () => {
+  const { player, output, advance } = setup();
+  player.play(0, true, 2);
+  for (let i = 1; i <= 40; i++) advance(i / 20);
+  expect(output.play.mock.calls.slice(0, 4).map((call) => call[1])).toEqual([0.5, 1, 1.5, 2]);
+});

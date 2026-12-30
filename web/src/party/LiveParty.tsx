@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Brand, ModeTabs } from '../components/ModeTabs';
 import { useI18n } from '../i18n/context';
 import { listScores, loadScore } from '../score/library';
+import { Player, Synth } from '../score/player';
 import { Notation } from '../score/Notation';
 import { maxScoreBytes, sharedTimeline } from '../score/shared';
 import type { Settings } from '../settings';
+import { Inputs, Reading } from './Inputs';
+import { positionAt } from './clock';
 import { demoScore, labels } from './demo';
 import { Invitation } from './PartyPreview';
 import { useRoom, type Entry, type Transport } from './useRoom';
@@ -39,8 +42,8 @@ export function LiveParty({ settings }: Props) {
             <h2>{copy.party}</h2>
             <p>
               {lang === 'ru'
-                ? 'Участники видят ваше имя, готовность и партию. Ведущий делится партитурой со всей комнатой.'
-                : 'Members see your name, readiness and part. The host shares the score with everyone in the room.'}
+                ? 'Участники видят ваше имя, готовность, партию и показания включённых микрофонов. Ведущий делится партитурой со всей комнатой.'
+                : 'Members see your name, readiness, part and live pitch readings when you enable microphones. The host shares the score with everyone in the room.'}
             </p>
             <label>
               {copy.name}
@@ -91,11 +94,58 @@ function Session({
 }: Props & { entry: Entry; exit: (failed: boolean) => void }) {
   const { lang, t } = useI18n();
   const copy = labels[lang];
-  const { room, shared, id, connected, received, send } = useRoom(entry, exit);
+  const { room, shared, id, connected, offset, send, readings } = useRoom(entry, exit);
   const [library, setLibrary] = useState<Awaited<ReturnType<typeof listScores>>>([]);
   const [error, setError] = useState(false);
   const [now, setNow] = useState(() => performance.now());
   const transport = room?.transport;
+  const clock = useRef(offset);
+  useEffect(() => {
+    clock.current = offset;
+  }, [offset]);
+  const [audio, setAudio] = useState<AudioContext>();
+  useEffect(() => {
+    if (!audio) return;
+    return () => {
+      void audio.close();
+    };
+  }, [audio]);
+  useEffect(() => {
+    if (!connected || !audio || !transport?.playing || !shared) return;
+    const { track, score } = shared;
+    const player = new Player(new Synth(audio), track, [], {
+      ...transport,
+      from: 0,
+      to: track.duration,
+      audible: new Set(score.parts.map((p) => p.id)),
+      click: false,
+      countIn: true,
+      a4: settings.a4Hz,
+    });
+    const start = () =>
+      audio.currentTime +
+      (transport.startedAt - performance.now() - clock.current) / 1000 -
+      (audio.baseLatency || 0) -
+      (audio.outputLatency || 0);
+    let deadline = start();
+    player.play(transport.position, true, deadline);
+    const timer = setInterval(() => {
+      const next = start();
+      if (
+        Math.abs(next - deadline) > 0.05 &&
+        (audio.currentTime < deadline - 0.15 ||
+          (player.position < 0.05 && audio.currentTime > deadline))
+      ) {
+        deadline = next;
+        player.play(transport.position, true, deadline);
+      }
+      player.pump();
+    }, 25);
+    return () => {
+      clearInterval(timer);
+      player.pause();
+    };
+  }, [audio, connected, shared, settings.a4Hz, transport]);
   useEffect(() => {
     if (id === 0)
       listScores()
@@ -103,10 +153,11 @@ function Session({
         .catch(() => setError(true));
   }, [id]);
   useEffect(() => {
-    if (!connected || !transport?.playing) return;
+    if (!connected) return;
+    setNow(performance.now());
     const timer = setInterval(() => setNow(performance.now()), 40);
     return () => clearInterval(timer);
-  }, [connected, transport?.playing]);
+  }, [connected]);
   const local = room?.members.find((member) => member.id === id);
   if (!room || !local) return <p role="status">{copy.waiting}</p>;
   const host = id === 0;
@@ -115,12 +166,11 @@ function Session({
   const score = shared?.revision === scoreRevision ? shared.score : undefined;
   const track = shared?.track;
   const duration = track?.duration ?? 0;
-  const elapsed = transport?.playing
-    ? (room.now - transport.startedAt + Math.max(0, now - received)) / 1000
+  const serverNow = connected ? now + offset : room.now;
+  const position = transport ? positionAt(transport, serverNow, duration) : 0;
+  const countdown = transport?.playing
+    ? Math.min(3, Math.ceil((transport.startedAt - serverNow) / 500))
     : 0;
-  const current = transport ? transport.position + elapsed * transport.speed : 0;
-  const position =
-    transport?.loop && transport.playing ? current % duration : Math.min(current, duration);
   const playing = !!transport?.playing && position < duration;
   function configure(change: Partial<Transport>) {
     if (!transport || !control) return;
@@ -176,6 +226,17 @@ function Session({
         {!host && <p>{copy.managed}</p>}
         <div className="party-layout">
           <section role="tabpanel" id={room.mode + '-panel'} aria-labelledby={room.mode + '-tab'}>
+            {connected && (
+              <Inputs
+                settings={settings}
+                room={room}
+                offset={offset}
+                send={send}
+                part={local.part}
+                score={score}
+                track={track}
+              />
+            )}
             {host && <Invitation code={room.code} />}
             {host && (
               <label>
@@ -207,7 +268,9 @@ function Session({
             )}
             {room.mode === 'practice' && score && track && transport && (
               <>
-                <h3>{score.title}</h3>
+                <h3>
+                  {score.title} {countdown > 0 && <output>{countdown}</output>}
+                </h3>
                 <Notation
                   score={score}
                   track={track}
@@ -218,6 +281,22 @@ function Session({
                   seek={control ? (position) => configure({ position }) : undefined}
                 />
                 <div className="practice-controls">
+                  {host && (
+                    <button
+                      className="btn"
+                      aria-pressed={!!audio}
+                      onClick={() => {
+                        if (audio) setAudio(undefined);
+                        else {
+                          const context = new AudioContext();
+                          setAudio(context);
+                          void context.resume().catch(() => setError(true));
+                        }
+                      }}
+                    >
+                      {lang === 'ru' ? 'Звук партитуры' : 'Score audio'}
+                    </button>
+                  )}
                   <button
                     className="btn primary"
                     disabled={!control}
@@ -302,6 +381,26 @@ function Session({
                 </div>
                 <div>
                   {score?.parts.find((part) => part.id === member.part)?.name}
+                  {member.id !== id &&
+                    connected &&
+                    readings
+                      .get(member.id)
+                      ?.filter((s) => serverNow - s.at < 1000)
+                      .map((s) => (
+                        <Reading
+                          key={s.input}
+                          sample={s}
+                          settings={settings}
+                          score={score}
+                          track={track}
+                          transpose={transport?.transpose}
+                          time={
+                            transport?.playing && s.at >= transport.startedAt
+                              ? positionAt(transport, s.at, duration)
+                              : undefined
+                          }
+                        />
+                      ))}
                   <small>
                     {!member.connected ? copy.lost : member.ready ? copy.ready : copy.waiting}
                   </small>

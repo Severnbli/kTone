@@ -62,6 +62,7 @@ function lowerBound<T>(items: T[], time: number, at: (item: T) => number) {
 }
 
 export class Player {
+  private firstPump = false;
   private start = 0;
   private offset = 0;
   private scheduled = 0;
@@ -102,18 +103,25 @@ export class Player {
         )
       : 0;
   }
-  play(position: number, countIn = this.config.countIn) {
+  play(position: number, countIn = this.config.countIn, deadline?: number) {
     this.pause();
     const { from, to, speed } = this.config;
     this.offset = position >= from && position < to ? position : from;
     const beat =
       this.grid[Math.max(0, lowerBound(this.grid, this.offset + 1e-9, (b) => b.time) - 1)];
-    this.count = countIn ? Math.min(beat.count, 16) : 0;
-    this.beatLength = beat.interval / speed;
+    this.count = countIn && beat ? Math.min(beat.count, 16) : 0;
+    this.beatLength = beat ? beat.interval / speed : 0.5;
     this.scheduled = this.output.now() + 0.02;
     this.start = this.scheduled + this.count * this.beatLength;
+    if (deadline !== undefined) {
+      this.start = deadline;
+      this.scheduled = this.output.now();
+      this.count = countIn ? 3 : 0;
+      this.beatLength = 0.5;
+    }
     this.revision++;
     this.running = true;
+    this.firstPump = true;
     this.pump();
   }
   pause() {
@@ -158,7 +166,10 @@ export class Player {
       if (begin >= boundary) continue;
       const end = Math.min(horizon, boundary);
       const position = from + (begin - origin) * speed;
-      const initial = begin === this.start || begin === origin;
+      const initial =
+        begin === this.start ||
+        begin === origin ||
+        (this.firstPump && now > this.start && begin === now);
       const at = (time: number) => origin + (time - from) / speed;
       const events = this.track.events;
       const index = initial ? 0 : lowerBound(events, position - 1e-9, (e) => e.start);
@@ -191,6 +202,7 @@ export class Player {
       }
       if (!loop) break;
     }
+    this.firstPump = false;
     this.scheduled = horizon;
   }
 }

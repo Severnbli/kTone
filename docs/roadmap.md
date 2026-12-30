@@ -17,7 +17,8 @@ See [decisions](decisions.md) for commands, results and limitations.
 | Studio follow-up | PR [#33](https://github.com/Severnbli/kTone/pull/33) and [#20](https://github.com/Severnbli/kTone/issues/20) | Verified Studio and range switching together on Samsung SM-S731B. Synthetic G1 passed in Chromium. Physical G1 remains unverified. |
 | Phase 1 gate | Passed | Two duet fixtures match across five formats. Live scoring checks in `1958e89` and the speed label fix in `c1c7c3b` passed with 481 web tests, 41 Playwright tests and Android checks. See the 2026-12-30 decision log for device limits. |
 | M5 | PR [#39](https://github.com/Severnbli/kTone/pull/39) | Optional room service, validated scores, host transport, part assignment and live development UI. Verified local TLS with 32 clients and a Samsung Firefox host with two desktop guests. |
-| M6–M7 | Pending | Sync, per-singer feedback, multi-input capture and cross-platform release checks. |
+| M6 | Development implementation | Scheduled count-in, per-input feedback and local multi-input practice. Physical multi-input and timing verification remain open. |
+| M7 | Pending | Cross-platform release checks and abuse/load tests. |
 | M8–M9 | Pending | Isolation work requires the Phase 2 gate. |
 
 Delivery rule confirmed on 2026-12-28. For every milestone (M0–M9), run the

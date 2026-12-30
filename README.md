@@ -45,10 +45,10 @@ With a production `web/dist` already built from the same checkout (including the
 
 ## Self-hosting
 
-kTone is a static web app served by nginx on port 80 inside the container. Images on Docker Hub:
+kTone is a static web app served by nginx on port 80 inside the container. To publish an image, manually run CI/CD in GitHub Actions on `main` or `dev`. Images on Docker Hub:
 
 - `severnbli/ktone:latest` – stable, built from `main`
-- `severnbli/ktone:dev` – the integration branch, updated on every merge
+- `severnbli/ktone:dev` – the integration branch, built from `dev`
 - `severnbli/ktone:<branch>-<sha>` – a specific build
 
 ### Docker Compose

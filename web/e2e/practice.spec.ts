@@ -85,6 +85,34 @@ test('plays the selected bar, follows the cursor and pauses with the microphone 
   await expect(page.getByTestId('start-stop')).toBeVisible();
 });
 
+test('scores steady A4 against both transposed notes and the selected part', async ({ page }) => {
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.getByRole('tab', { name: 'Практика' }).click();
+  const file = page.getByLabel('Импорт MusicXML / MXL / MIDI / MuseScore');
+  await expect(file).toBeEnabled();
+  await file.setInputFiles('src/score/fixtures/entries.musicxml');
+  await button('Сохранить').click();
+  await page.getByText('Настройки воспроизведения').click();
+  await page.getByLabel('Полутоны').selectOption('2');
+  await page.getByLabel('Без звука').check();
+  await button('Микрофон').click();
+  await expect(page.getByTestId('note-name')).toHaveText('ля');
+  await button('Воспроизвести').click();
+
+  // The upper part has G#4 for one beat and tied A4 for three beats.
+  const report = page.locator('details').filter({ hasText: 'Отчёт · P1' });
+  await report.locator('summary').click();
+  const accuracy = /центов (\d+)%/;
+  await expect(report.locator('p').filter({ hasText: '0.00 s' })).toContainText('центов 0%');
+  await expect(report.locator('p').filter({ hasText: '0.67 s' })).toContainText('центов 100%');
+  const summary = await report.locator('p').first().innerText();
+  const percent = Number(summary.match(accuracy)?.[1]);
+  // Allow for the initial center estimate and frame boundaries.
+  expect(percent).toBeGreaterThanOrEqual(70);
+  expect(percent).toBeLessThanOrEqual(85);
+});
+
 test('imports a MIDI file by signature and shows its part', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('tab', { name: 'Практика' }).click();

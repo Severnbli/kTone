@@ -58,11 +58,11 @@ docker compose --profile prod up app                   # production image, http:
 python3 scripts/make-icons.py                          # regenerate icons from assets/brand
 ```
 
-Before every commit run the checks for the parts you touched: Rust fmt + clippy + tests, and web lint + test + build. Run e2e when UI or engine behavior changes. CI runs all of them on every push and PR to `main` and `dev`.
+Before every commit run the checks for the parts you touched: Rust fmt + clippy + tests, and web lint + test + build. Run e2e when UI or engine behavior changes. CI runs all of them on every PR to `main` and `dev`.
 
 ### CI/CD
 
-`.github/workflows/ci.yml`: Rust checks, web checks (incl. e2e with the real WASM engine), then on push only, the production image is pushed to Docker Hub as `severnbli/ktone` – `dev` from the dev branch, `latest` from main, plus `<branch>-<sha>` tags. Secrets: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`.
+`.github/workflows/ci.yml`: Rust checks, web checks (incl. e2e with the real WASM engine), then on manual runs from main or dev only, the production image is pushed to Docker Hub as `severnbli/ktone` – `dev` from the dev branch, `latest` from main, plus `<branch>-<sha>` tags. Secrets: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`.
 
 ## Audio and DSP requirements
 

@@ -4,6 +4,7 @@ import { maxScoreBytes } from '../web/src/score/shared.ts';
 import { Rooms } from './rooms.js';
 
 const fields = new Map([
+  ['ping', ['sent']],
   ['create', ['name']],
   ['join', ['name', 'code']],
   ['resume', ['token']],
@@ -62,7 +63,7 @@ export function createRoomServer(origin, rooms = new Rooms()) {
         rooms.disconnect(member, client);
       });
       client.on('message', (data, binary) => {
-        if (++messages > 20 || (member && member.socket !== client)) return client.terminate();
+        if (++messages > 160 || (member && member.socket !== client)) return client.terminate();
         let message;
         try {
           message = parse(data, binary);

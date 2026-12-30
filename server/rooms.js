@@ -43,7 +43,7 @@ export class Rooms {
     const transport = room.transport;
     if (!transport?.playing) return;
     const now = this.now();
-    const elapsed = ((now - transport.startedAt) * transport.speed) / 1000;
+    const elapsed = (Math.max(0, now - transport.startedAt) * transport.speed) / 1000;
     const position = transport.position + elapsed;
     transport.position = transport.loop
       ? position % room.duration
@@ -114,7 +114,7 @@ export class Rooms {
       transpose,
       playing,
       loop,
-      startedAt: this.now(),
+      startedAt: this.now() + (playing && !room.transport.playing ? 2000 : 0),
     };
     return true;
   }
@@ -227,7 +227,12 @@ export class Rooms {
 
   action(member, message) {
     const { room, id } = member;
-    if (message.type === 'ready' && typeof message.ready === 'boolean') {
+    if (message.type === 'ping') {
+      if (!Number.isFinite(message.sent) || message.sent < 0) return false;
+      send(member.socket, { type: 'pong', sent: message.sent, now: this.now() });
+      return true;
+    }
+    if (message.type === 'ready'  && typeof message.ready === 'boolean') {
       member.ready = message.ready;
     } else if (message.type === 'leave' || (id === 0 && message.type === 'end')) {
       if (id === 0) {

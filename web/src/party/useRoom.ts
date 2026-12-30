@@ -1,3 +1,4 @@
+import { RoomClock } from './clock';
 import { useEffect, useRef, useState } from 'react';
 import type { Mode } from '../components/ModeTabs';
 import type { Score } from '../score/model';
@@ -48,7 +49,7 @@ function validSnapshot(room: Snapshot, shared: Shared | undefined, id: number | 
   return (
     !!transport &&
     Number.isFinite(transport.startedAt) &&
-    transport.startedAt <= room.now &&
+    transport.startedAt <= room.now + 2000 &&
     Number.isFinite(transport.position) &&
     transport.position >= 0 &&
     transport.position <= shared.track.duration &&
@@ -68,7 +69,7 @@ export function useRoom(entry: Entry, exit: (failed: boolean) => void) {
   const [shared, setShared] = useState<Shared>();
   const [id, setId] = useState<number>();
   const [connected, setConnected] = useState(false);
-  const [received, setReceived] = useState(0);
+  const [offset, setOffset] = useState(0);
 
   useEffect(() => {
     let token = '';
@@ -79,6 +80,15 @@ export function useRoom(entry: Entry, exit: (failed: boolean) => void) {
       const ws = new WebSocket(new URL('/party/ws', location.href));
       socket.current = ws;
       let revision = 0;
+      const clock = new RoomClock();
+      let probe: number;
+      let sent = -1;
+      let samples = 0;
+      function ping() {
+        if (ws.readyState !== WebSocket.OPEN) return;
+        sent = performance.now();
+        ws.send(JSON.stringify({ v: 1, type: 'ping', sent }));
+      }
       let pending: Shared | undefined;
       let memberId: number | undefined;
       ws.onopen = () => {
@@ -99,6 +109,16 @@ export function useRoom(entry: Entry, exit: (failed: boolean) => void) {
           ) {
             token = message.token;
             memberId = message.id;
+            ping();
+          } else if (
+            message.type === 'pong' &&
+            sent >= 0 &&
+            message.sent === sent &&
+            Number.isFinite(message.now)
+          ) {
+            setOffset(clock.sample(sent, performance.now(), message.now));
+            sent = -1;
+            probe = window.setTimeout(ping, ++samples < 4 ? 150 : 5000);
           } else if (
             message.type === 'score' &&
             Number.isSafeInteger(message.scoreRevision) &&
@@ -117,8 +137,15 @@ export function useRoom(entry: Entry, exit: (failed: boolean) => void) {
             revision = message.revision;
             setId(memberId);
             setShared(pending);
-            setRoom(message);
-            setReceived(performance.now());
+            setRoom((previous) => {
+              if (
+                previous &&
+                JSON.stringify(previous.transport) === JSON.stringify(message.transport)
+              )
+                return { ...message, transport: previous.transport };
+              return message;
+            });
+            if (!samples) setOffset(message.now - performance.now());
             setConnected(true);
             retry = 0;
           } else {
@@ -130,6 +157,7 @@ export function useRoom(entry: Entry, exit: (failed: boolean) => void) {
         }
       };
       ws.onclose = ({ code }) => {
+        clearTimeout(probe);
         if (disposed) return;
         setConnected(false);
         if (token && code === 1006 && retry < 6) {
@@ -151,5 +179,5 @@ export function useRoom(entry: Entry, exit: (failed: boolean) => void) {
     if (socket.current?.readyState === WebSocket.OPEN)
       socket.current.send(JSON.stringify({ v: 1, ...message }));
   }
-  return { room, shared, id, connected, received, send };
+  return { room, shared, id, connected, offset, send };
 }

@@ -134,7 +134,7 @@ test('rejects oversized frames and disconnects excessive senders', { timeout: 50
   const oversized = await connect({ type: 'create', name: 'a'.repeat(1024) });
   assert.equal((await once(oversized.socket, 'close'))[0], 1009);
   const closed = once(host.socket, 'close');
-  for (let i = 0; i < 20; i++) host.send({ type: 'ready', ready: true });
+  for (let i = 0; i < 160; i++) host.send({ type: 'ready', ready: true });
   assert.equal((await closed)[0], 1006);
 });
 
@@ -188,8 +188,10 @@ test(
       playing: true,
       loop: true,
     });
-    assert.equal((await guest.next()).transport.playing, true);
-    advance(1000);
+    const scheduled = await guest.next();
+    assert.equal(scheduled.transport.playing, true);
+    assert.equal(scheduled.transport.startedAt, scheduled.now + 2000);
+    advance(3000);
     host.socket.terminate();
     const paused = await guest.next();
     assert.equal(paused.transport.position, 0.5);
@@ -251,7 +253,7 @@ test('finishes at the score boundary and limits revisions', { timeout: 5000 }, a
     loop: false,
   });
   await host.next();
-  advance(1000);
+  advance(3000);
   const { transport } = await host.next();
   assert.equal(transport.playing, false);
   assert.equal(transport.position, 2);
@@ -285,4 +287,18 @@ test('a queued large score leaves room for its snapshot and bounds further write
   rooms.action(host, { type: 'score', score: large });
   assert.equal(socket.terminated, true);
   assert.equal(frames.filter((type) => type === 'score').length, 1);
+});
+
+test('clock probes do not advance room state and pausing before start holds position', async (t) => {
+  const { host, advance } = await setup(t);
+  host.send({type:'ping',sent:42});
+  assert.deepEqual(await host.next(),{v:1,type:'pong',sent:42,now:0});
+  host.send({type:'score',score});
+  await host.next();
+  await host.next();
+  host.send({type:'transport',scoreRevision:1,position:1,speed:1,transpose:0,playing:true,loop:false});
+  await host.next();
+  advance(500);
+  host.send({type:'mode',mode:'tuner'});
+  assert.equal((await host.next()).transport.position,1);
 });

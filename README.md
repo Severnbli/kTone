@@ -14,6 +14,15 @@ Open **Practice** to import a MusicXML, MXL, MIDI or MuseScore file. Choose a pa
 
 For the development-only Party preview, start the Vite server and open [party.html](http://localhost:5173/party.html). Choose either tab, open Party and create a room or join with `KT4028`. Use the view selector to switch between the host and individual singers. The invitation QR opens the same demo with the code filled in. Each browser runs its own simulation with sample readings and a silent transport.
 
+To try a live room locally, use Node 24 and install the server and web dependencies. Run these commands in separate terminals from the repository root.
+
+```sh
+KTONE_ORIGIN=http://localhost:5173 npm start --prefix server
+VITE_PARTY_LIVE=1 npm run dev --prefix web -- --host 127.0.0.1 --strictPort
+```
+
+Open [party.html](http://localhost:5173/party.html) in two browser windows. Create a room, open the invitation link in the second window and join. The host can share a saved score or the bundled duet, assign parts and control the silent playhead. The guest can set readiness and follow the rehearsal. Use the exact localhost address for the origin check.
+
 ## Features
 
 - Real-time note, frequency and cents deviation with green / yellow / red hit zones

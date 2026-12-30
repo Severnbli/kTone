@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { loadSettings } from '../settings';
+import { LiveParty } from './LiveParty';
 import { PartyPreview } from './PartyPreview';
 import '../styles.css';
 import './party.css';
@@ -11,6 +12,10 @@ if (settings.theme !== 'system') document.documentElement.dataset.theme = settin
 
 createRoot(document.getElementById('root')!).render(
   <I18nProvider lang={settings.lang}>
-    <PartyPreview settings={settings} />
+    {import.meta.env.VITE_PARTY_LIVE === '1' ? (
+      <LiveParty settings={settings} />
+    ) : (
+      <PartyPreview settings={settings} />
+    )}
   </I18nProvider>,
 );

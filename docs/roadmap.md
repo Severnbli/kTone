@@ -16,7 +16,7 @@ See [decisions](decisions.md) for commands, results and limitations.
 | Studio redesign | PR [#31](https://github.com/Severnbli/kTone/pull/31) | Two modes, shared Party previews, new identity and search metadata. Web and APK checks passed. Verified the launcher, built-in mic, tab switching, background interruption and cold relaunch on Samsung SM-S731B. |
 | Studio follow-up | PR [#33](https://github.com/Severnbli/kTone/pull/33) and [#20](https://github.com/Severnbli/kTone/issues/20) | Verified Studio and range switching together on Samsung SM-S731B. Synthetic G1 passed in Chromium. Physical G1 remains unverified. |
 | Phase 1 gate | Passed | Two duet fixtures match across five formats. Live scoring checks in `1958e89` and the speed label fix in `c1c7c3b` passed with 481 web tests, 41 Playwright tests and Android checks. See the 2026-12-30 decision log for device limits. |
-| M5 | In progress | Optional room server with versioned membership, host controls and reconnect. Next validate shared scores and transport, then connect the host and guest UI. |
+| M5 | In progress | Optional room service, validated scores, host transport, part assignment and live development UI. Local browser verification completed. TLS proxy, load and device checks pending. |
 | M6–M7 | Pending | Sync, per-singer feedback, multi-input capture and cross-platform release checks. |
 | M8–M9 | Pending | Isolation work requires the Phase 2 gate. |
 
@@ -35,7 +35,7 @@ Use the original roadmap below for feature scope.
 - Apply ink blue, warm ivory, electric blue controls, bold numerals and fine staff lines across both themes. Keep the pitch accuracy colors. Refresh the logo, PWA and Android icons, launch colors and social preview.
 - Describe the tuner and file-based practice in the searchable HTML, page title, descriptions, structured data, share cards and manifest. Preserve the configurable canonical origin, sitemap and offline support. Keep the development preview out of production builds.
 - Prototype Party from both tabs with simulated host and guest views. Cover invitations, readiness, microphone status, per-singer tuning, shared score practice, part assignments, reconnection and leaving. The host switches the entire room between modes, retaining paused rehearsal state. Guests follow the host. Live rooms require M5–M7 and the Phase 1 gate.
-- Run the preview at `/party.html` on the Vite development server. The QR and room code open a local simulation. The production PWA and APK exclude this entry point.
+- Run the preview at `/party.html` on the Vite development server. The default QR and room code open a local simulation. Set `VITE_PARTY_LIVE=1` for the live room workflow described in the README. The production PWA and APK exclude this entry point.
 - Verify keyboard access, small screens and landscape, both themes, offline import, audio shutdown and session restoration. Run web and Android checks and record outstanding physical device checks.
 
 ### Studio follow-up – phrase practice and bass recognition

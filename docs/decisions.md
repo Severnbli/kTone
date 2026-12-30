@@ -1,5 +1,15 @@
 # Decision log
 
+## 2026-12-30 – M5 shared rehearsal
+
+The Node 24 room service and browser use the same strict score schema and timeline compiler. This keeps repeat and tie handling consistent with solo practice. The host sends a separate score frame over the authenticated WebSocket. A second HTTP endpoint would require separate authentication and coordination with the room revision. The server caches one serialized frame and sends it on replacement, join and resume. Snapshots refer to the revision. The server limits scores to 1 MiB, three submissions per minute per room and 24 hours of playback. Controls retain the 1 KiB limit.
+
+The host sends `score` with `score`, `assign` with `id`, `part` and `scoreRevision`, or `mode` with `tuner` or `practice`. A new score clears readiness and assignments. An empty part clears an assignment. The host sends `transport` with `scoreRevision`, `position` in score seconds, `speed` from 0.5 to 2, `transpose` in semitones from –12 to 12, and boolean `playing` and `loop`. The server records monotonic milliseconds and pauses on host loss or a switch to the tuner.
+
+The opt-in development client holds the session token in memory and retries unexpected disconnects with exponential backoff. It advances a silent visual clock from the snapshot. Clock calibration, audio capture and singer feedback belong to later milestones. TLS proxy, load and physical device checks remain open.
+
+Local checks passed with `npm test --prefix server` (8 tests), `docker compose build rooms`, `docker compose run --rm dev pnpm -C web lint`, `test` (483 tests), `build` and `docker compose run --rm e2e` (41 tests). Two Chromium contexts connected through the local Vite proxy. Verified creation, invitation link, guest join, duet sharing, part assignment, play, pause and room closure.
+
 ## 2026-12-30 – M5 room membership
 
 The optional Node server uses pinned `ws` 8.23.4 (MIT) for WebSocket framing, heartbeat and payload limits. A separate service keeps the static PWA offline-capable. In-memory sessions avoid permanent accounts and expire on restart. A ten-character room code admits a guest. Each participant receives a private 256-bit credential bound to their role. The server publishes revisioned membership snapshots without credentials.

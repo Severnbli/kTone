@@ -43,6 +43,7 @@ test('plays the selected bar, follows the cursor and pauses with the microphone 
   await button('Сохранить').click();
   await expect(page.getByText('фа♯¹')).toBeVisible();
   await page.getByText('Настройки воспроизведения').click();
+  await expect(page.getByLabel('Скорость').locator('option[value="1.1"]')).toHaveText('110%');
   await page.getByLabel('Полутоны').selectOption('12');
   await expect(page.getByText('фа♯²')).toBeVisible();
   await page.getByLabel('Повтор').check();

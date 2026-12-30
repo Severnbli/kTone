@@ -195,7 +195,7 @@ export function Practice({
               <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
                 {[0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2].map((value) => (
                   <option key={value} value={value}>
-                    {value * 100}%
+                    {Math.round(value * 100)}%
                   </option>
                 ))}
               </select>

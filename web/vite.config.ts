@@ -19,7 +19,14 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
     __GIT_SHA__: JSON.stringify(gitSha || 'dev'),
   },
-  server: { host: true, port: 5173 },
+  server: {
+    host: true,
+    port: 5173,
+    proxy:
+      process.env.VITE_PARTY_LIVE === '1'
+        ? { '/party/ws': { target: 'ws://127.0.0.1:8787', ws: true } }
+        : undefined,
+  },
   preview: { port: 4173, strictPort: true },
   test: {
     environment: 'jsdom',

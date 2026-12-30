@@ -137,3 +137,152 @@ test('rejects oversized frames and disconnects excessive senders', { timeout: 50
   for (let i = 0; i < 20; i++) host.send({ type: 'ready', ready: true });
   assert.equal((await closed)[0], 1006);
 });
+
+const score = {
+  version: 1,
+  title: 'Duet',
+  parts: [{ id: 'a', name: 'Upper' }],
+  measures: [
+    {
+      number: '1',
+      duration: 40320,
+      attributes: [],
+      tempi: [],
+      events: [
+        {
+          id: 'n',
+          part: 'a',
+          voice: '1',
+          staff: 1,
+          onset: 0,
+          duration: 40320,
+          midi: 69,
+        },
+      ],
+    },
+  ],
+};
+
+test(
+  'host shares a score once, assigns a part and pauses on disconnect',
+  { timeout: 5000 },
+  async (t) => {
+    const { host, join, advance, session, connect } = await setup(t);
+    host.send({ type: 'score', score });
+    const frame = await host.next();
+    assert.deepEqual(frame.score, score);
+    assert.equal((await host.next()).transport.playing, false);
+    const guest = await join();
+    const { id } = await guest.next();
+    assert.deepEqual(await guest.next(), frame);
+    await guest.next();
+    await host.next();
+    host.send({ type: 'assign', id, part: 'a', scoreRevision: 1 });
+    assert.equal((await guest.next()).members[1].part, 'a');
+    host.send({
+      type: 'transport',
+      scoreRevision: 1,
+      position: 0.5,
+      speed: 2,
+      transpose: 1,
+      playing: true,
+      loop: true,
+    });
+    assert.equal((await guest.next()).transport.playing, true);
+    advance(1000);
+    host.socket.terminate();
+    const paused = await guest.next();
+    assert.equal(paused.transport.position, 0.5);
+    assert.equal(paused.transport.playing, false);
+    const resumed = await connect({ type: 'resume', token: session.token });
+    await resumed.next();
+    assert.deepEqual(await resumed.next(), frame);
+    assert.equal((await resumed.next()).members[1].part, 'a');
+    guest.send({ type: 'score', score });
+    assert.equal((await once(guest.socket, 'close'))[0], 1008);
+  },
+);
+
+test('rejects malformed scores and stale transport', { timeout: 5000 }, async (t) => {
+  for (const change of [
+    { attributes: [{ part: 'missing', staff: 1, onset: 0 }] },
+    { repeatCount: 100001 },
+    { events: [{ ...score.measures[0].events[0], tieStart: true }] },
+    { audio: 'unexpected' },
+    { duration: Number.MAX_SAFE_INTEGER },
+  ]) {
+    const { host } = await setup(t);
+    host.send({
+      type: 'score',
+      score: { ...score, measures: [{ ...score.measures[0], ...change }] },
+    });
+    assert.equal((await once(host.socket, 'close'))[0], 1008);
+  }
+  const { host } = await setup(t);
+  host.send({ type: 'score', score });
+  await host.next();
+  await host.next();
+  host.send({
+    type: 'transport',
+    scoreRevision: 0,
+    position: 0,
+    speed: 1,
+    transpose: 0,
+    playing: true,
+    loop: false,
+  });
+  assert.equal((await once(host.socket, 'close'))[0], 1008);
+});
+
+test('finishes at the score boundary and limits revisions', { timeout: 5000 }, async (t) => {
+  const { host, advance } = await setup(t);
+  for (let revision = 1; revision <= 3; revision++) {
+    host.send({ type: 'score', score });
+    assert.equal((await host.next()).scoreRevision, revision);
+    await host.next();
+  }
+  host.send({
+    type: 'transport',
+    scoreRevision: 3,
+    position: 1,
+    speed: 1,
+    transpose: 0,
+    playing: true,
+    loop: false,
+  });
+  await host.next();
+  advance(1000);
+  const { transport } = await host.next();
+  assert.equal(transport.playing, false);
+  assert.equal(transport.position, 2);
+  host.send({ type: 'score', score });
+  assert.equal((await once(host.socket, 'close'))[0], 1008);
+});
+
+test('a queued large score leaves room for its snapshot and bounds further writes', () => {
+  const rooms = new Rooms();
+  const frames = [];
+  const socket = {
+    bufferedAmount: 0,
+    send(frame) {
+      this.bufferedAmount += Buffer.byteLength(frame);
+      frames.push(JSON.parse(frame).type);
+    },
+    terminate() {
+      this.terminated = true;
+    },
+  };
+  const host = rooms.enter(socket, { type: 'create', name: 'Host' });
+  const large = structuredClone(score);
+  large.measures[0].events = Array.from({ length: 100 }, (_, id) => ({
+    ...score.measures[0].events[0],
+    id: String(id),
+    lyric: 'a'.repeat(1024),
+  }));
+  rooms.action(host, { type: 'score', score: large });
+  assert.deepEqual(frames, ['session', 'snapshot', 'score', 'snapshot']);
+  assert.equal(socket.terminated, undefined);
+  rooms.action(host, { type: 'score', score: large });
+  assert.equal(socket.terminated, true);
+  assert.equal(frames.filter((type) => type === 'score').length, 1);
+});

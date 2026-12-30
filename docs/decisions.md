@@ -1,5 +1,21 @@
 # Decision log
 
+## 2026-12-30 – M5 shared rehearsal
+
+The Node 24 room service and browser use the same strict score schema and timeline compiler. This keeps repeat and tie handling consistent with solo practice. The host sends a separate score frame over the authenticated WebSocket. A second HTTP endpoint would require separate authentication and coordination with the room revision. The server caches one serialized frame and sends it on replacement, join and resume. Snapshots refer to the revision. The server limits scores to 1 MiB, three submissions per minute per room and 24 hours of playback. Controls retain the 1 KiB limit.
+
+The host sends `score` with `score`, `assign` with `id`, `part` and `scoreRevision`, or `mode` with `tuner` or `practice`. A new score clears readiness and assignments. An empty part clears an assignment. The host sends `transport` with `scoreRevision`, `position` in score seconds, `speed` from 0.5 to 2, `transpose` in semitones from –12 to 12, and boolean `playing` and `loop`. The server records monotonic milliseconds and pauses on host loss or a switch to the tuner.
+
+The opt-in development client holds the session token in memory and retries unexpected disconnects with exponential backoff. It advances a silent visual clock from the snapshot. Clock calibration, audio capture and singer feedback belong to later milestones.
+
+Local checks passed with `npm test --prefix server` (8 tests), `docker compose build rooms`, `docker compose run --rm dev pnpm -C web lint`, `test` (483 tests), `build` and `docker compose run --rm e2e` (41 tests). Two Chromium contexts connected through the local Vite proxy. Verified creation, invitation link, guest join, duet sharing, part assignment, play, pause and room closure.
+
+The loopback TLS check used nginx 1.27 with a locally trusted test certificate and the Node 24.24 room image limited to one CPU and 256 MiB. A foreign origin and a 33rd participant were rejected. Initially all clients disconnected because the 64 KiB control limit counted the queued score against its own snapshot. The server now permits one pending score plus bounded control traffic. The regression test failed before the fix and passed afterward. All nine server tests and the image build passed.
+
+With 32 WebSocket clients on the same host, three revisions of a 1,037,806-byte synthetic score reached every participant. The 95th percentile from submission to decoded receipt was 186, 130 and 115 ms respectively. The clients received 100,897,896 bytes of application payload including membership updates. All stayed connected through a heartbeat and closed on host exit. These measurements cover local score distribution. M7 covers sustained load and network conditions.
+
+A Samsung SM-S731B running Firefox hosted the development room through ADB reverse forwarding to Vite. Two desktop Chromium guests joined. Verified the bundled duet, Lower assignment, readiness, loop, play, pause and room closure. The device test used local HTTP and WebSocket. The TLS proxy check ran separately. Production deployment and native Android networking remain later work.
+
 ## 2026-12-30 – M5 room membership
 
 The optional Node server uses pinned `ws` 8.23.4 (MIT) for WebSocket framing, heartbeat and payload limits. A separate service keeps the static PWA offline-capable. In-memory sessions avoid permanent accounts and expire on restart. A ten-character room code admits a guest. Each participant receives a private 256-bit credential bound to their role. The server publishes revisioned membership snapshots without credentials.

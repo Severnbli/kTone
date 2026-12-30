@@ -20,18 +20,18 @@ import { demoScore, labels, participants, roomCode, track, type Member } from '.
 type Props = { settings: Settings };
 type Room = { members: Member[]; localId: number; mode: Mode; hasScore: boolean };
 
-function Invitation() {
+export function Invitation({ code = roomCode }: { code?: string }) {
   const { lang } = useI18n();
   const copy = labels[lang];
   const link = new URL('/party.html', window.location.href);
-  link.searchParams.set('room', roomCode);
+  link.searchParams.set('room', code);
   const qr = qrcode(0, 'M');
   qr.addData(link.href);
   qr.make();
   return (
     <details className="invite">
       <summary>
-        {copy.invite} · {roomCode}
+        {copy.invite} · {code}
       </summary>
       <a href={link.href}>
         <img src={qr.createDataURL(5, 20)} alt={copy.share} />

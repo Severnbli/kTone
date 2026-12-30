@@ -1,0 +1,350 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Brand, ModeTabs } from '../components/ModeTabs';
+import { useI18n } from '../i18n/context';
+import { listScores, loadScore } from '../score/library';
+import { Notation } from '../score/Notation';
+import { maxScoreBytes, sharedTimeline } from '../score/shared';
+import type { Settings } from '../settings';
+import { demoScore, labels } from './demo';
+import { Invitation } from './PartyPreview';
+import { useRoom, type Entry, type Transport } from './useRoom';
+
+type Props = { settings: Settings };
+
+export function LiveParty({ settings }: Props) {
+  const { lang } = useI18n();
+  const copy = labels[lang];
+  const [entry, setEntry] = useState<Entry>();
+  const [name, setName] = useState('');
+  const [code, setCode] = useState(new URLSearchParams(location.search).get('room') ?? '');
+  const [failed, setFailed] = useState(false);
+  const exit = useCallback((error: boolean) => {
+    setFailed(error);
+    setEntry(undefined);
+  }, []);
+  return (
+    <div className="app party-preview">
+      {entry ? (
+        <Session settings={settings} entry={entry} exit={exit} />
+      ) : (
+        <main className="party-main">
+          <Brand />
+          <form
+            className="party-entry"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setEntry({ name: name.trim(), code: code.trim().toUpperCase() });
+            }}
+          >
+            <h2>{copy.party}</h2>
+            <p>
+              {lang === 'ru'
+                ? 'Участники видят ваше имя, готовность и партию. Ведущий делится партитурой со всей комнатой.'
+                : 'Members see your name, readiness and part. The host shares the score with everyone in the room.'}
+            </p>
+            <label>
+              {copy.name}
+              <input
+                required
+                maxLength={32}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="btn primary"
+              disabled={!name.trim()}
+              onClick={() => setEntry({ name: name.trim() })}
+            >
+              {copy.create}
+            </button>
+            <label>
+              {copy.code}
+              <input
+                maxLength={10}
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+              />
+            </label>
+            <button className="btn" disabled={!name.trim() || !code.trim()}>
+              {copy.join}
+            </button>
+            {failed && (
+              <p role="alert">
+                {lang === 'ru'
+                  ? 'Проверьте код комнаты и подключение.'
+                  : 'Check the room code and connection.'}
+              </p>
+            )}
+          </form>
+        </main>
+      )}
+    </div>
+  );
+}
+
+function Session({
+  settings,
+  entry,
+  exit,
+}: Props & { entry: Entry; exit: (failed: boolean) => void }) {
+  const { lang, t } = useI18n();
+  const copy = labels[lang];
+  const { room, shared, id, connected, received, send } = useRoom(entry, exit);
+  const [library, setLibrary] = useState<Awaited<ReturnType<typeof listScores>>>([]);
+  const [error, setError] = useState(false);
+  const [now, setNow] = useState(() => performance.now());
+  const transport = room?.transport;
+  useEffect(() => {
+    if (id === 0)
+      listScores()
+        .then(setLibrary)
+        .catch(() => setError(true));
+  }, [id]);
+  useEffect(() => {
+    if (!connected || !transport?.playing) return;
+    const timer = setInterval(() => setNow(performance.now()), 40);
+    return () => clearInterval(timer);
+  }, [connected, transport?.playing]);
+  const local = room?.members.find((member) => member.id === id);
+  if (!room || !local) return <p role="status">{copy.waiting}</p>;
+  const host = id === 0;
+  const control = host && connected;
+  const scoreRevision = room.scoreRevision;
+  const score = shared?.revision === scoreRevision ? shared.score : undefined;
+  const track = shared?.track;
+  const duration = track?.duration ?? 0;
+  const elapsed = transport?.playing
+    ? (room.now - transport.startedAt + Math.max(0, now - received)) / 1000
+    : 0;
+  const current = transport ? transport.position + elapsed * transport.speed : 0;
+  const position =
+    transport?.loop && transport.playing ? current % duration : Math.min(current, duration);
+  const playing = !!transport?.playing && position < duration;
+  function configure(change: Partial<Transport>) {
+    if (!transport || !control) return;
+    const { speed, transpose, loop } = transport;
+    const next = { position, speed, transpose, loop, playing, ...change };
+    if (next.position === duration) next.playing = false;
+    send({ type: 'transport', scoreRevision, ...next });
+  }
+  async function share(value: string) {
+    try {
+      const selected = value === 'demo' ? demoScore : await loadScore(Number(value));
+      const data = JSON.stringify(selected);
+      if (new TextEncoder().encode(data).length > maxScoreBytes) throw new Error();
+      const score = JSON.parse(data);
+      sharedTimeline(score);
+      send({ type: 'score', score });
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }
+  return (
+    <>
+      <header className="topbar">
+        <Brand />
+        <ModeTabs
+          mode={room.mode}
+          onChange={
+            control
+              ? (mode) => {
+                  if (mode === 'practice' && !score)
+                    document.getElementById('shared-score')?.focus();
+                  else send({ type: 'mode', mode });
+                }
+              : undefined
+          }
+        />
+        <button
+          className="chip"
+          onClick={() => {
+            send({ type: host ? 'end' : 'leave' });
+            exit(false);
+          }}
+        >
+          {host ? copy.end : copy.leave}
+        </button>
+      </header>
+      <main className="party-main">
+        <h2>
+          {copy.party} · {room.code}
+        </h2>
+        {!connected && <p role="status">{copy.lost}</p>}
+        {!host && <p>{copy.managed}</p>}
+        <div className="party-layout">
+          <section role="tabpanel" id={room.mode + '-panel'} aria-labelledby={room.mode + '-tab'}>
+            {host && <Invitation code={room.code} />}
+            {host && (
+              <label>
+                {copy.choose}
+                <select
+                  id="shared-score"
+                  disabled={!connected}
+                  value=""
+                  onChange={(event) => share(event.target.value)}
+                >
+                  <option value="" disabled>
+                    {score?.title || copy.choose}
+                  </option>
+                  <option value="demo">{demoScore.title}</option>
+                  {library.map((item) => (
+                    <option value={item.id} key={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {error && (
+              <p role="alert">
+                {lang === 'ru'
+                  ? 'Не удалось открыть партитуру для группы.'
+                  : 'Unable to share this score.'}
+              </p>
+            )}
+            {room.mode === 'practice' && score && track && transport && (
+              <>
+                <h3>{score.title}</h3>
+                <Notation
+                  score={score}
+                  track={track}
+                  settings={settings}
+                  part={local.part || score.parts[0].id}
+                  position={position}
+                  transpose={transport.transpose}
+                  seek={control ? (position) => configure({ position }) : undefined}
+                />
+                <div className="practice-controls">
+                  <button
+                    className="btn primary"
+                    disabled={!control}
+                    onClick={() =>
+                      configure({
+                        playing: !playing,
+                        position: position === duration ? 0 : position,
+                      })
+                    }
+                  >
+                    {playing ? t.pauseScore : t.playScore}
+                  </button>
+                  <label>
+                    {t.loop}
+                    <input
+                      type="checkbox"
+                      disabled={!control}
+                      checked={transport.loop}
+                      onChange={(event) => configure({ loop: event.target.checked })}
+                    />
+                  </label>
+                  <label>
+                    {t.speed}
+                    <select
+                      disabled={!control}
+                      value={transport.speed}
+                      onChange={(event) => configure({ speed: Number(event.target.value) })}
+                    >
+                      {[0.5, 0.75, 1, 1.25, 1.5, 2].map((speed) => (
+                        <option key={speed} value={speed}>
+                          {speed * 100}%
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {t.transpose}
+                    <select
+                      disabled={!control}
+                      value={transport.transpose}
+                      onChange={(event) => configure({ transpose: Number(event.target.value) })}
+                    >
+                      {Array.from({ length: 25 }, (_, i) => (
+                        <option key={i} value={i - 12}>
+                          {i - 12}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <input
+                  aria-label={t.position}
+                  type="range"
+                  min={0}
+                  max={duration}
+                  step="any"
+                  value={position}
+                  disabled={!control}
+                  onChange={(event) => configure({ position: Number(event.target.value) })}
+                />
+              </>
+            )}
+            <button
+              className="btn"
+              aria-pressed={local.ready}
+              disabled={!connected}
+              onClick={() => send({ type: 'ready', ready: !local.ready })}
+            >
+              {copy.ready}
+            </button>
+          </section>
+          <section className="party-roster panel">
+            <h2>{copy.control}</h2>
+            {room.members.map((member) => (
+              <div className="member" key={member.id}>
+                <div>
+                  <strong>{member.name}</strong>
+                  <small>
+                    {member.id === 0 ? copy.host : copy.guest}
+                    {member.id === id && ' · ' + copy.you}
+                  </small>
+                </div>
+                <div>
+                  {score?.parts.find((part) => part.id === member.part)?.name}
+                  <small>
+                    {!member.connected ? copy.lost : member.ready ? copy.ready : copy.waiting}
+                  </small>
+                </div>
+                {control && (
+                  <div className="member-controls">
+                    {score && (
+                      <select
+                        aria-label={t.part + ' ' + member.name}
+                        value={member.part}
+                        onChange={(event) =>
+                          send({
+                            type: 'assign',
+                            id: member.id,
+                            part: event.target.value,
+                            scoreRevision,
+                          })
+                        }
+                      >
+                        <option value="">{member.id === 0 ? copy.conduct : t.part}</option>
+                        {score.parts.map((part) => (
+                          <option key={part.id} value={part.id}>
+                            {part.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {member.id !== 0 && (
+                      <button
+                        className="btn"
+                        aria-label={copy.remove + ' ' + member.name}
+                        onClick={() => send({ type: 'remove', id: member.id })}
+                      >
+                        {copy.remove}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </section>
+        </div>
+      </main>
+    </>
+  );
+}

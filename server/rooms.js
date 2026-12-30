@@ -1,4 +1,5 @@
 import { randomBytes, randomInt } from 'node:crypto';
+import { maxScoreBytes, sharedTimeline } from '../web/src/score/shared.ts';
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const maxMembers = 32;
@@ -9,12 +10,25 @@ function roomCode() {
   return Array.from({ length: 10 }, () => alphabet[randomInt(alphabet.length)]).join('');
 }
 
+const queuedScores = new WeakMap();
+const controlBudget = 64 * 1024;
+
 function send(socket, message) {
-  if (socket.bufferedAmount > 64 * 1024) {
-    socket.terminate();
-    return;
+  const frame = JSON.stringify({ v: 1, ...message });
+  const allowance = queuedScores.get(socket) ?? 0;
+  if (socket.bufferedAmount + Buffer.byteLength(frame) > controlBudget + allowance) {
+    return socket.terminate();
   }
-  socket.send(JSON.stringify({ v: 1, ...message }));
+  socket.send(frame);
+}
+
+function sendScore(socket, frame) {
+  if (queuedScores.has(socket) || socket.bufferedAmount > controlBudget) {
+    return socket.terminate();
+  }
+  // The score and its snapshot are sent together, before the socket can drain.
+  queuedScores.set(socket, Buffer.byteLength(frame) + 10);
+  socket.send(frame, () => queuedScores.delete(socket));
 }
 
 export class Rooms {
@@ -25,12 +39,103 @@ export class Rooms {
     this.now = now;
   }
 
+  pause(room) {
+    const transport = room.transport;
+    if (!transport?.playing) return;
+    const now = this.now();
+    const elapsed = ((now - transport.startedAt) * transport.speed) / 1000;
+    const position = transport.position + elapsed;
+    transport.position = transport.loop
+      ? position % room.duration
+      : Math.min(position, room.duration);
+    transport.playing = false;
+    transport.startedAt = now;
+  }
+
+  share(room, score) {
+    const now = this.now();
+    room.uploads = room.uploads.filter((time) => now - time < 60_000);
+    if (room.uploads.length >= 3) return false;
+    room.uploads.push(now);
+    let duration;
+    try {
+      if (Buffer.byteLength(JSON.stringify(score)) > maxScoreBytes) return false;
+      duration = sharedTimeline(score).duration;
+    } catch {
+      return false;
+    }
+    room.scoreRevision++;
+    room.score = score;
+    room.duration = duration;
+    room.mode = 'practice';
+    room.transport = {
+      position: 0,
+      speed: 1,
+      transpose: 0,
+      playing: false,
+      loop: false,
+      startedAt: now,
+    };
+    room.frame = JSON.stringify({
+      v: 1,
+      type: 'score',
+      scoreRevision: room.scoreRevision,
+      score,
+    });
+    for (const member of room.members.values()) {
+      member.ready = false;
+      member.part = '';
+      if (member.socket) sendScore(member.socket, room.frame);
+    }
+    return true;
+  }
+
+  control(room, message) {
+    const { position, speed, transpose, playing, loop, scoreRevision } = message;
+    if (
+      room.mode !== 'practice' ||
+      scoreRevision !== room.scoreRevision ||
+      !Number.isFinite(position) ||
+      position < 0 ||
+      position > room.duration ||
+      (playing && position === room.duration) ||
+      !Number.isFinite(speed) ||
+      speed < 0.5 ||
+      speed > 2 ||
+      !Number.isInteger(transpose) ||
+      Math.abs(transpose) > 12 ||
+      typeof playing !== 'boolean' ||
+      typeof loop !== 'boolean'
+    )
+      return false;
+    room.transport = {
+      position,
+      speed,
+      transpose,
+      playing,
+      loop,
+      startedAt: this.now(),
+    };
+    return true;
+  }
+
+  finishIfEnded(room) {
+    const transport = room.transport;
+    if (!transport?.playing || transport.loop) return false;
+    const elapsed = (this.now() - transport.startedAt) * transport.speed / 1000;
+    if (transport.position + elapsed < room.duration) return false;
+    this.pause(room);
+    return true;
+  }
+
   publish(room) {
+    this.finishIfEnded(room);
     room.revision++;
-    const members = [...room.members.values()].map(({ id, name, ready, socket }) => ({
+    const members = [...room.members.values()].map(({ id, name, ready, socket, part }) => ({
       id,
       name,
       ready,
+      part,
       connected: !!socket,
       host: id === 0,
     }));
@@ -39,6 +144,10 @@ export class Rooms {
       code: room.code,
       revision: room.revision,
       members,
+      mode: room.mode,
+      scoreRevision: room.scoreRevision,
+      transport: room.transport,
+      now: this.now(),
     };
     for (const member of room.members.values()) {
       if (member.socket) send(member.socket, snapshot);
@@ -66,7 +175,15 @@ export class Rooms {
       do {
         code = roomCode();
       } while (this.rooms.has(code));
-      room = { code, members: new Map(), revision: 0, nextId: 0 };
+      room = {
+        code,
+        members: new Map(),
+        revision: 0,
+        nextId: 0,
+        scoreRevision: 0,
+        uploads: [],
+        mode: 'tuner',
+      };
       this.rooms.set(code, room);
     } else if (type === 'join') {
       room = this.rooms.get(code);
@@ -79,6 +196,7 @@ export class Rooms {
       name: name.trim(),
       token: randomBytes(32).toString('base64url'),
       ready: false,
+      part: '',
       room,
     };
     room.members.set(member.id, member);
@@ -90,6 +208,7 @@ export class Rooms {
     member.socket = socket;
     member.room.activity = this.now();
     send(socket, { type: 'session', id: member.id, token: member.token });
+    if (member.room.frame) sendScore(socket, member.room.frame);
     this.publish(member.room);
     return member;
   }
@@ -116,6 +235,25 @@ export class Rooms {
         return true;
       }
       this.remove(member);
+    } else if (id === 0 && message.type === 'score') {
+      if (!this.share(room, message.score)) return false;
+    } else if (id === 0 && message.type === 'transport') {
+      if (!this.control(room, message)) return false;
+    } else if (id === 0 && message.type === 'mode') {
+      if (message.mode !== 'tuner' && !(message.mode === 'practice' && room.score)) return false;
+      this.pause(room);
+      room.mode = message.mode;
+    } else if (id === 0 && message.type === 'assign') {
+      const target = room.members.get(message.id);
+      if (
+        !target ||
+        !room.score ||
+        message.scoreRevision !== room.scoreRevision ||
+        (message.part !== '' && !room.score.parts.some((part) => part.id === message.part))
+      )
+        return false;
+      target.part = message.part;
+      target.ready = false;
     } else if (id === 0 && message.type === 'remove' && message.id !== 0) {
       const target = room.members.get(message.id);
       if (!target) return false;
@@ -132,6 +270,7 @@ export class Rooms {
     if (member?.socket !== socket) return;
     member.socket = undefined;
     member.ready = false;
+    if (member.id === 0) this.pause(member.room);
     member.expires = this.now() + graceMs;
     this.publish(member.room);
   }
@@ -143,6 +282,7 @@ export class Rooms {
         this.end(room);
         continue;
       }
+      if (this.finishIfEnded(room)) this.publish(room);
       for (const member of room.members.values()) {
         if (!member.socket && member.expires <= now) {
           this.remove(member);

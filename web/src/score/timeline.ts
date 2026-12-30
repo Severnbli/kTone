@@ -1,4 +1,4 @@
-import { compileScore, ticksPerQuarter, type Score } from './model';
+import { compileScore, ticksPerQuarter, type Score } from './model.ts';
 
 export type Timeline = ReturnType<typeof timeline>;
 

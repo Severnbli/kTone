@@ -14,8 +14,9 @@ See [decisions](decisions.md) for commands, results and limitations.
 | M3 | PR [#29](https://github.com/Severnbli/kTone/pull/29) | Solo scoring and local reports. |
 | M4 | PR [#30](https://github.com/Severnbli/kTone/pull/30) | MIDI, MuseScore and Android selection. Two matched fixtures across five extensions. Android playback and cold launch verified. Physical microphone routing and interruption checks pending. |
 | Studio redesign | PR [#31](https://github.com/Severnbli/kTone/pull/31) | Two modes, shared Party previews, new identity and search metadata. Web and APK checks passed. Verified the launcher, built-in mic, tab switching, background interruption and cold relaunch on Samsung SM-S731B. |
-| Studio follow-up | PR [#33](https://github.com/Severnbli/kTone/pull/33) and [#20](https://github.com/Severnbli/kTone/issues/20) | Studio integration with 479 web tests and 40 Playwright tests. Verify the Android WebView app and the low-range fix together before M5. |
-| M5–M7 | Pending | Party work requires the Phase 1 gate. |
+| Studio follow-up | PR [#33](https://github.com/Severnbli/kTone/pull/33) and [#20](https://github.com/Severnbli/kTone/issues/20) | Verified Studio and range switching together on Samsung SM-S731B. Synthetic G1 passed in Chromium. Physical G1 remains unverified. |
+| Phase 1 gate | Passed | Two duet fixtures match across five formats. Live scoring checks in `1958e89` and the speed label fix in `c1c7c3b` passed with 481 web tests, 41 Playwright tests and Android checks. See the 2026-12-30 decision log for device limits. |
+| M5–M7 | Pending | Next M5 room server, secure protocol and host/guest workflow. |
 | M8–M9 | Pending | Isolation work requires the Phase 2 gate. |
 
 Delivery rule confirmed on 2026-12-28. For every milestone (M0–M9), run the

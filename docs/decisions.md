@@ -1,5 +1,12 @@
 # Decision log
 
+## 2026-12-30 – Phase 1 practice verification
+
+- **Baseline:** `fe7bfd4` from `origin/dev`. Docker Compose passed Rust formatting, workspace Clippy and tests, WASM build, web lint, 481 Vitest tests, production build and 41 Playwright tests. Android unit tests and debug APK assembly passed with `./android/gradlew -p android :app:assembleDebug :app:testDebugUnitTest`.
+- **Practice:** Both duet fixtures matched across five formats. Chromium reopened a saved score offline. With a steady 440 Hz input and silent playback, the transposed upper part scored 0% on G♯4 and 100% on tied A4. The part total was within 70–85% of judged time, around the expected 75%. A regression test reproduced the long decimal on the 110% speed option. Rounding the label fixed it.
+- **Android:** Used wireless ADB on Samsung SM-S731B. Updated the installed app in place with a debug APK containing the same web assets. The system picker imported First entries. Silent looping continued through rotation, pause produced a report and Home released the microphone. A cold launch reopened the saved score without Internet permission. Removed the test score and restored the original APK.
+- **Range:** Android reported active 48 kHz capture on the built-in bottom microphone. The phone detected A4 in low range and offered a return to standard range during E5. Accepting the suggestion restored E5 detection. Switching tabs released capture. The laptop speaker's G1 fixture produced silence on the phone. Chromium detected G1 with direct fake microphone input. Physical G1, external routing, calls, airplane mode and device latency remain open.
+
 ## 2026-12-29 – Bass recognition in a 2048-sample frame
 
 - **Decision:** Keep the microphone packet and hop at 512 samples. In low range use a 1280-sample maximum lag and a 768-sample short window. At 48 kHz the lag reaches 37.5 Hz, enough to reject E1 and F1 below the 45 Hz floor. The four-period short-window threshold is 250 Hz at 48 kHz and 230 Hz at 44.1 kHz. A longer frame gave more cycles of G1 at the cost of slower response.

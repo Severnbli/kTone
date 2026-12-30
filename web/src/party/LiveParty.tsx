@@ -6,6 +6,7 @@ import { Player, Synth } from '../score/player';
 import { Notation } from '../score/Notation';
 import { maxScoreBytes, sharedTimeline } from '../score/shared';
 import type { Settings } from '../settings';
+import { Inputs, Reading } from './Inputs';
 import { positionAt } from './clock';
 import { demoScore, labels } from './demo';
 import { Invitation } from './PartyPreview';
@@ -41,8 +42,8 @@ export function LiveParty({ settings }: Props) {
             <h2>{copy.party}</h2>
             <p>
               {lang === 'ru'
-                ? 'Участники видят ваше имя, готовность и партию. Ведущий делится партитурой со всей комнатой.'
-                : 'Members see your name, readiness and part. The host shares the score with everyone in the room.'}
+                ? 'Участники видят ваше имя, готовность, партию и показания включённых микрофонов. Ведущий делится партитурой со всей комнатой.'
+                : 'Members see your name, readiness, part and live pitch readings when you enable microphones. The host shares the score with everyone in the room.'}
             </p>
             <label>
               {copy.name}
@@ -93,7 +94,7 @@ function Session({
 }: Props & { entry: Entry; exit: (failed: boolean) => void }) {
   const { lang, t } = useI18n();
   const copy = labels[lang];
-  const { room, shared, id, connected, offset, send } = useRoom(entry, exit);
+  const { room, shared, id, connected, offset, send, readings } = useRoom(entry, exit);
   const [library, setLibrary] = useState<Awaited<ReturnType<typeof listScores>>>([]);
   const [error, setError] = useState(false);
   const [now, setNow] = useState(() => performance.now());
@@ -152,10 +153,11 @@ function Session({
         .catch(() => setError(true));
   }, [id]);
   useEffect(() => {
-    if (!connected || !transport?.playing) return;
+    if (!connected) return;
+    setNow(performance.now());
     const timer = setInterval(() => setNow(performance.now()), 40);
     return () => clearInterval(timer);
-  }, [connected, transport?.playing]);
+  }, [connected]);
   const local = room?.members.find((member) => member.id === id);
   if (!room || !local) return <p role="status">{copy.waiting}</p>;
   const host = id === 0;
@@ -164,7 +166,7 @@ function Session({
   const score = shared?.revision === scoreRevision ? shared.score : undefined;
   const track = shared?.track;
   const duration = track?.duration ?? 0;
-  const serverNow = connected ? Math.max(now, performance.now()) + offset : room.now;
+  const serverNow = connected ? now + offset : room.now;
   const position = transport ? positionAt(transport, serverNow, duration) : 0;
   const countdown = transport?.playing
     ? Math.min(3, Math.ceil((transport.startedAt - serverNow) / 500))
@@ -224,6 +226,17 @@ function Session({
         {!host && <p>{copy.managed}</p>}
         <div className="party-layout">
           <section role="tabpanel" id={room.mode + '-panel'} aria-labelledby={room.mode + '-tab'}>
+            {connected && (
+              <Inputs
+                settings={settings}
+                room={room}
+                offset={offset}
+                send={send}
+                part={local.part}
+                score={score}
+                track={track}
+              />
+            )}
             {host && <Invitation code={room.code} />}
             {host && (
               <label>
@@ -368,6 +381,26 @@ function Session({
                 </div>
                 <div>
                   {score?.parts.find((part) => part.id === member.part)?.name}
+                  {member.id !== id &&
+                    connected &&
+                    readings
+                      .get(member.id)
+                      ?.filter((s) => serverNow - s.at < 1000)
+                      .map((s) => (
+                        <Reading
+                          key={s.input}
+                          sample={s}
+                          settings={settings}
+                          score={score}
+                          track={track}
+                          transpose={transport?.transpose}
+                          time={
+                            transport?.playing && s.at >= transport.startedAt
+                              ? positionAt(transport, s.at, duration)
+                              : undefined
+                          }
+                        />
+                      ))}
                   <small>
                     {!member.connected ? copy.lost : member.ready ? copy.ready : copy.waiting}
                   </small>

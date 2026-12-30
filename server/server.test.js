@@ -302,3 +302,29 @@ test('clock probes do not advance room state and pausing before start holds posi
   host.send({type:'mode',mode:'tuner'});
   assert.equal((await host.next()).transport.position,1);
 });
+
+test('binds multiple pitch samples to the sender and rejects replay', async t=>{
+  const {host,join}=await setup(t);
+  const guest=await join();
+  const {id}=await guest.next();
+  const {revision}=await guest.next();
+  await host.next();
+  const sample={input:0,at:0,frequency:440,level:0.1,clarity:0.9,state:'voiced',part:''};
+  const pitch={type:'pitch',sequence:1,revision,samples:[sample,{...sample,input:1,frequency:330}]};
+  guest.send(pitch);
+  assert.deepEqual(await host.next(),{v:1,id,...pitch});
+  guest.send(pitch);
+  assert.equal((await once(guest.socket,'close'))[0],1008);
+});
+
+test('drops superseded pitch batches and rejects bad timestamps and input identities', async t=>{
+  const {host,join}=await setup(t);
+  await join();
+  const {revision}=await host.next();
+  const sample={input:0,at:0,frequency:440,level:0.1,clarity:0.9,state:'voiced',part:''};
+  host.send({type:'pitch',sequence:1,revision:revision-1,samples:[sample]});
+  host.send({type:'ping',sent:0});
+  assert.equal((await host.next()).type,'pong');
+  host.send({type:'pitch',sequence:2,revision,samples:[{...sample,at:251}]});
+  assert.equal((await once(host.socket,'close'))[0],1008);
+});

@@ -21,7 +21,9 @@ KTONE_ORIGIN=http://localhost:5173 npm start --prefix server
 VITE_PARTY_LIVE=1 npm run dev --prefix web -- --host 127.0.0.1 --strictPort
 ```
 
-Open [party.html](http://localhost:5173/party.html) in two browser windows. Create a room, open the invitation link in the second window and join. The host can share a saved score or the bundled duet, assign parts and control the silent playhead. The guest can set readiness and follow the rehearsal. Use the exact localhost address for the origin check.
+Open [party.html](http://localhost:5173/party.html) in two browser windows. Create a room, open the invitation link in the second window and join. The host can share a saved score or the bundled duet, assign parts and start a shared count-in. Enable Score audio on the host for audible playback. The guest can set readiness and follow the rehearsal. Use the exact localhost address for the origin check.
+
+In a live room, select Start · Microphone to share pitch readings. The host assigns the first input. For additional microphones, grant access, stop capture, select an explicit device and use + Microphone. For an interface that exposes separate channels, select the channel count. Assign a part to each additional input and start capture again. The same controls are available offline under Multiple microphones in Practice. Use headphones to limit playback leakage.
 
 ## Features
 

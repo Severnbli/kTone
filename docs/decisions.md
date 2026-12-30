@@ -1,5 +1,15 @@
 # Decision log
 
+## 2026-12-31 – M6 rehearsal timing and capture
+
+The room service schedules play two seconds ahead. Clients estimate the server clock from the lowest RTT of the last ten ping/pong samples. This reduces sensitivity to queued snapshots. The host can enable score audio and three half-second count-in clicks on its audio clock. Guests follow the visual clock. During playback the player can resynchronize at a loop boundary. The count-in uses a fixed interval independent of the score meter.
+
+Each device can use up to four inputs. Separate devices use exact device IDs and independent audio contexts. A multichannel interface uses a splitter and a shared clock to keep channels distinct. Each input has its own analyzer. Worklet frame time, analysis window midpoint, reported input latency and a manual delay correction determine the sample timestamp. Capture stops on interruption, disconnect or page hiding. Practice also supports local capture without a room.
+
+The client sends a batch of latest pitch readings every 200 ms during capture. The server binds the sender to the session, checks sequence, room revision, input IDs, part, timestamps and numeric bounds, and forwards readings to connected members. Empty batches clear readings. Only pitch metadata crosses the network. The local summary counts voiced samples within the configured green tolerance on unambiguous active notes. This sampling approach keeps traffic low at the cost of missing short attacks. It cannot distinguish bleed from the assigned voice.
+
+Checks passed with node --test server/server.test.js (12 tests), docker compose --profile party build rooms, and corepack pnpm lint, test and build in web (488 tests, using NODE_OPTIONS=--no-experimental-webstorage for Vitest). After moving the microphone controls into the scrollable practice options, docker compose run --rm e2e passed all 41 tests, including both previously blocked microphone controls. The Samsung SM-S731B hosted via Firefox and wireless ADB reverse forwarding. A Chromium guest received live microphone readings. A separate three-client Chromium test used a synthetic stereo stream and two members assigned to the same part. The guest showed distinct A4 and E4 readings. Offline Practice also showed both parts after reloading with networking disabled. One local playhead comparison showed about 14 ms difference. Physical two-microphone capture, four live singers and measured audio start error across devices remain open.
+
 ## 2026-12-30 – M5 shared rehearsal
 
 The Node 24 room service and browser use the same strict score schema and timeline compiler. This keeps repeat and tie handling consistent with solo practice. The host sends a separate score frame over the authenticated WebSocket. A second HTTP endpoint would require separate authentication and coordination with the room revision. The server caches one serialized frame and sends it on replacement, join and resume. Snapshots refer to the revision. The server limits scores to 1 MiB, three submissions per minute per room and 24 hours of playback. Controls retain the 1 KiB limit.

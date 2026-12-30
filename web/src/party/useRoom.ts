@@ -1,11 +1,12 @@
+import { validSamples, type Sample } from './pitch';
 import { RoomClock } from './clock';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Mode } from '../components/ModeTabs';
 import type { Score } from '../score/model';
 import { maxScoreBytes, sharedTimeline } from '../score/shared';
 
 export type Entry = { name: string; code?: string };
-type Member = { id: number; name: string; ready: boolean; connected: boolean; part: string };
+export type Member = { id: number; name: string; ready: boolean; connected: boolean; part: string };
 export type Transport = {
   position: number;
   speed: number;
@@ -13,7 +14,7 @@ export type Transport = {
   playing: boolean;
   loop: boolean;
 };
-type Snapshot = {
+export type Snapshot = {
   code: string;
   members: Member[];
   mode: Mode;
@@ -22,7 +23,7 @@ type Snapshot = {
   now: number;
   transport?: Transport & { startedAt: number };
 };
-type Shared = { score: Score; track: ReturnType<typeof sharedTimeline>; revision: number };
+export type Shared = { score: Score; track: ReturnType<typeof sharedTimeline>; revision: number };
 
 function validSnapshot(room: Snapshot, shared: Shared | undefined, id: number | undefined) {
   if (
@@ -69,6 +70,7 @@ export function useRoom(entry: Entry, exit: (failed: boolean) => void) {
   const [shared, setShared] = useState<Shared>();
   const [id, setId] = useState<number>();
   const [connected, setConnected] = useState(false);
+  const [readings, setReadings] = useState<Map<number, Sample[]>>(new Map());
   const [offset, setOffset] = useState(0);
 
   useEffect(() => {
@@ -80,6 +82,8 @@ export function useRoom(entry: Entry, exit: (failed: boolean) => void) {
       const ws = new WebSocket(new URL('/party/ws', location.href));
       socket.current = ws;
       let revision = 0;
+      let members = new Set<number>();
+      const sequences = new Map<number, number>();
       const clock = new RoomClock();
       let probe: number;
       let sent = -1;
@@ -120,6 +124,17 @@ export function useRoom(entry: Entry, exit: (failed: boolean) => void) {
             sent = -1;
             probe = window.setTimeout(ping, ++samples < 4 ? 150 : 5000);
           } else if (
+            message.type === 'pitch' &&
+            message.revision === revision &&
+            Number.isSafeInteger(message.id) &&
+            members.has(message.id) &&
+            Number.isSafeInteger(message.sequence) &&
+            message.sequence > (sequences.get(message.id) ?? 0) &&
+            validSamples(message.samples, pending?.score)
+          ) {
+            sequences.set(message.id, message.sequence);
+            setReadings((previous) => new Map(previous).set(message.id, message.samples));
+          } else if (
             message.type === 'score' &&
             Number.isSafeInteger(message.scoreRevision) &&
             message.scoreRevision > (pending?.revision ?? 0)
@@ -135,6 +150,11 @@ export function useRoom(entry: Entry, exit: (failed: boolean) => void) {
             validSnapshot(message, pending, memberId)
           ) {
             revision = message.revision;
+            members = new Set(
+              message.members.filter((m: Member) => m.connected).map((m: Member) => m.id),
+            );
+            for (const id of sequences.keys()) if (!members.has(id)) sequences.delete(id);
+            setReadings(new Map());
             setId(memberId);
             setShared(pending);
             setRoom((previous) => {
@@ -175,9 +195,9 @@ export function useRoom(entry: Entry, exit: (failed: boolean) => void) {
     };
   }, [entry, exit]);
 
-  function send(message: object) {
+  const send = useCallback((message: object) => {
     if (socket.current?.readyState === WebSocket.OPEN)
       socket.current.send(JSON.stringify({ v: 1, ...message }));
-  }
-  return { room, shared, id, connected, offset, send };
+  }, []);
+  return { room, shared, id, connected, offset, send, readings };
 }

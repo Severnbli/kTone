@@ -4,7 +4,10 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { DEFAULT_SETTINGS } from '../settings';
 import { demoScore } from './demo';
+import { capture } from './capture';
 import { LiveParty } from './LiveParty';
+
+vi.mock('./capture', () => ({ capture: vi.fn() }));
 
 class Socket {
   static OPEN = 1;
@@ -85,4 +88,50 @@ it('rejects a score with extra data before rendering it', () => {
   socket.receive({ type: 'score', scoreRevision: 1, score: { ...demoScore, audio: 'unexpected' } });
   expect(socket.close).toHaveBeenCalled();
   expect(screen.getByRole('alert')).toBeVisible();
+});
+
+it('keeps the active microphone across score sharing and stops it on disconnect', async () => {
+  vi.useFakeTimers();
+  const socket = join();
+  const member = { id: 1, name: 'Alex', ready: false, connected: true, part: '' };
+  const snapshot = { type: 'snapshot', code: 'ABCDEFGHJK', now: 100, members: [member] };
+  socket.receive({ ...snapshot, revision: 1, scoreRevision: 0, mode: 'tuner' });
+  const sample = {
+    input: 0,
+    at: performance.now(),
+    frequency: 440,
+    level: 0.2,
+    clarity: 1,
+    state: 'voiced' as const,
+    part: '',
+  };
+  vi.mocked(capture).mockImplementation(
+    async (_settings, _device, _channels, _first, _signal, emit) => {
+      emit(sample);
+      return 'mic';
+    },
+  );
+  vi.stubGlobal('navigator', { mediaDevices: { enumerateDevices: async () => [] } });
+  await act(async () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Start · Microphone' })),
+  );
+  const signal = vi.mocked(capture).mock.calls[0][4];
+  socket.receive({ type: 'score', scoreRevision: 1, score: demoScore });
+  socket.receive({
+    ...snapshot,
+    revision: 2,
+    scoreRevision: 1,
+    mode: 'practice',
+    members: [{ ...member, part: 'P1' }],
+    transport: { position: 0, speed: 1, transpose: 0, loop: false, playing: false, startedAt: 0 },
+  });
+  act(() => vi.advanceTimersByTime(200));
+  expect(signal.aborted).toBe(false);
+  expect(JSON.parse(socket.send.mock.calls.at(-1)![0])).toMatchObject({
+    type: 'pitch',
+    revision: 2,
+    samples: [{ part: 'P1', frequency: 440 }],
+  });
+  act(() => socket.onclose({ code: 1006 }));
+  expect(signal.aborted).toBe(true);
 });

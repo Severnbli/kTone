@@ -12,6 +12,7 @@ class CaptureProcessor extends AudioWorkletProcessor {
     super();
     const opts = (options && options.processorOptions) || {};
     this.blockSize = opts.blockSize || 512;
+    this.timed = opts.timed;
     this.pool = [];
     for (let i = 0; i < 8; i++) this.pool.push(new Float32Array(this.blockSize));
     this.current = this.pool.pop();
@@ -36,7 +37,13 @@ class CaptureProcessor extends AudioWorkletProcessor {
       offset += n;
       if (this.fill === this.blockSize) {
         const full = this.current;
-        this.port.postMessage(full, [full.buffer]);
+        if (this.timed) {
+          this.port.postMessage({ block: full, end: (currentFrame + offset) / sampleRate }, [
+            full.buffer,
+          ]);
+        } else {
+          this.port.postMessage(full, [full.buffer]);
+        }
         this.current = this.pool.pop() || new Float32Array(this.blockSize);
         this.fill = 0;
       }

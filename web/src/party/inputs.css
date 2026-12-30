@@ -1,0 +1,18 @@
+.party-inputs {
+  display: grid;
+  gap: 8px;
+  margin-block: 12px;
+}
+.party-inputs fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--border-strong);
+}
+.party-inputs input {
+  width: 5rem;
+}
+.party-reading {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

@@ -1,3 +1,4 @@
+import type { Timeline } from '../score/timeline';
 import type { Transport } from './useRoom';
 
 export class RoomClock {
@@ -22,4 +23,17 @@ export function positionAt(
   const elapsed = transport.playing ? Math.max(0, server - transport.startedAt) / 1000 : 0;
   const position = transport.position + elapsed * transport.speed;
   return transport.loop && transport.playing ? position % duration : Math.min(position, duration);
+}
+
+export function targetAt(
+  track: Timeline | undefined,
+  part: string,
+  time: number | undefined,
+  transpose: number,
+) {
+  if (time === undefined) return undefined;
+  const notes = track?.events.filter(
+    (e) => e.part === part && e.midi !== null && e.start <= time && time < e.end,
+  );
+  return notes?.length === 1 ? notes[0].midi! + transpose : undefined;
 }

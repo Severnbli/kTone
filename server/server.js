@@ -4,6 +4,7 @@ import { maxScoreBytes } from '../web/src/score/shared.ts';
 import { Rooms } from './rooms.js';
 
 const fields = new Map([
+  ['pitch', ['sequence', 'revision', 'samples']],
   ['ping', ['sent']],
   ['create', ['name']],
   ['join', ['name', 'code']],

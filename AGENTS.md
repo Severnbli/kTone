@@ -63,6 +63,7 @@ Before every commit run the checks for the parts you touched: Rust fmt + clippy 
 ### Environment settings
 
 - Use the repository root `.env.example` as the template for local `.env` files. Preserve existing local edits. Commit only the template and keep private values out of Git and Docker build contexts.
+- Use `true` and `false` for boolean settings. Derive related values from a single setting and keep generated build metadata out of the template.
 - Keep settings for each feature adjacent under a shared heading. Put a descriptive `#` comment immediately above each value with its purpose, accepted values, default or required conditions, and an example.
 - When adding or changing a setting, update the template, reader, Compose mapping and README together. Keep defaults consistent and document any migration. Pass only the required keys to each service.
 - Use `VITE_` only for public web settings. Read them through Vite's root environment directory and map build settings through Compose and Dockerfile arguments. Keep server settings in the server environment.

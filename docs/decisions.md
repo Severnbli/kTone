@@ -2,7 +2,7 @@
 
 ## 2026-12-31 – M7 browser release
 
-The production build includes `party.html` only with `VITE_PARTY_LIVE=1`. A separate entry keeps the solo deployment independent of the room service. The service worker selects precached HTML entries by path, preserving invitation queries in the browser. Other navigations retain the solo fallback. Native Android integration is outside the current scope.
+The production build includes `party.html` only with `VITE_PARTY_LIVE=true`. A separate entry keeps the solo deployment independent of the room service. The service worker selects precached HTML entries by path, preserving invitation queries in the browser. Other navigations retain the solo fallback. Native Android integration is outside the current scope.
 
 Samsung Firefox hosted a silent duet loop over USB with a desktop Chrome guest. The guest recorded 121 playhead samples at roughly one-second intervals, with 120 changes between consecutive readings. Android held its screen lock for over two minutes and released it after the room ended. The monitor timed out on its next read because the host closed the room and the slider disappeared. The requested two-minute run leaves the longer endurance check, four live singers, physical multi-input capture, QR scanning and cross-device audio timing open.
 
@@ -54,7 +54,7 @@ A Samsung SM-S731B running Firefox hosted the development room through ADB rever
 
 The optional Node server uses pinned `ws` 8.23.4 (MIT) for WebSocket framing, heartbeat and payload limits. A separate service keeps the static PWA offline-capable. In-memory sessions avoid permanent accounts and expire on restart. A ten-character room code admits a guest. Each participant receives a private 256-bit credential bound to their role. The server publishes revisioned membership snapshots without credentials.
 
-Run `KTONE_ORIGIN=https://example.org docker compose --profile party up --build rooms` with the exact app origin. Terminate TLS at the reverse proxy and forward only `/party/ws` to `http://127.0.0.1:8787` using HTTP/1.1 with the Upgrade, Connection and Origin headers. Allow at least 30 seconds of idle time for the heartbeat. Apply per-client rate limits at the proxy. The server limits upgrades per direct peer, so clients behind one proxy share its 60 attempts per minute.
+Run `VITE_SITE_URL=https://example.org docker compose --profile party up --build rooms` with the exact app origin. Terminate TLS at the reverse proxy and forward only `/party/ws` to `http://127.0.0.1:8787` using HTTP/1.1 with the Upgrade, Connection and Origin headers. Allow at least 30 seconds of idle time for the heartbeat. Apply per-client rate limits at the proxy. The server limits upgrades per direct peer, so clients behind one proxy share its 60 attempts per minute.
 
 Version 1 accepts JSON text with `v: 1` and `type`. Send `create` with `name`, `join` with `name` and `code`, or `resume` with the private `token` within five seconds. The server replies with a private session and a room snapshot. Members can set `ready` or leave. Only the host can remove a guest by ID or end the room. A disconnected host blocks new joins and has 30 seconds to resume. Rooms expire after 15 minutes without activity.
 
@@ -413,7 +413,7 @@ A hosted app would depend on a successful first download. A separate native UI a
 
 ## 2026-11-09 – Build version in the settings "About" section
 
-- **Decision:** the settings sheet ends with «О kTone»: name, tagline, `Версия <version> · <sha>`, a link to the source on GitHub and to the GPL-3.0 license (new tab, `noopener noreferrer`). On screens from 900 px a quiet GitHub icon link sits next to the settings button; phones only get it in settings to keep the header clean. The version is `web/package.json`'s `version`; the build is the short commit SHA from `VITE_GIT_SHA` (Docker build arg, set to `github.sha` by CI when pushing the image) or `GITHUB_SHA` (set by GitHub Actions in the web job), else `dev`. Both are injected with Vite `define` in `web/vite.config.ts` and read via `web/src/buildInfo.ts`.
+- **Decision:** the settings sheet ends with «О kTone»: name, tagline, `Версия <version> · <sha>`, a link to the source on GitHub and to the GPL-3.0 license (new tab, `noopener noreferrer`). On screens from 900 px a quiet GitHub icon link sits next to the settings button; phones only get it in settings to keep the header clean. The version is `web/package.json`'s `version`; the build is the short commit SHA from `GITHUB_SHA` in CI or the local Git checkout, else `dev`. Both are injected with Vite `define` in `web/vite.config.ts` and read via `web/src/buildInfo.ts`.
 - **Why:** a bug report needs to say which build it is from, and the source link belongs to an open-source app without taking space on the one-screen layout.
 - **Alternatives:** running `git rev-parse` in the Vite config (the Docker build context has no `.git`, so it would need a fallback anyway); a generated `version.json` fetched at runtime (an extra request and a service worker cache entry for one string).
 

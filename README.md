@@ -14,11 +14,11 @@ Open **Practice** to import a MusicXML, MXL, MIDI or MuseScore file. Choose a pa
 
 For the development-only Party preview, start the Vite server and open [party.html](http://localhost:5173/party.html). Choose either tab, open Party and create a room or join with `KT4028`. Use the view selector to switch between the host and individual singers. The invitation QR opens the same demo with the code filled in. Each browser runs its own simulation with sample readings and a silent transport.
 
-To try a live room locally, use Node 24 and install the server and web dependencies. Run these commands in separate terminals from the repository root.
+To try a live room locally, use Node 24 and install the server and web dependencies. Set `VITE_SITE_URL=http://localhost:5173` and `VITE_PARTY_LIVE=true` in the root `.env`. Run these commands in separate terminals from the repository root.
 
 ```sh
-KTONE_ORIGIN=http://localhost:5173 npm start --prefix server
-VITE_PARTY_LIVE=1 npm run dev --prefix web -- --host 127.0.0.1 --strictPort
+npm start --prefix server
+npm run dev --prefix web -- --host 127.0.0.1 --strictPort
 ```
 
 Open [party.html](http://localhost:5173/party.html) in two browser windows. Create a room, open the invitation link in the second window and join. The host can share a saved score or the bundled duet, assign parts and start a shared count-in. Enable Score audio on the host for audible playback. The guest can set readiness and follow the rehearsal. Use the exact localhost address for the origin check.
@@ -27,14 +27,13 @@ In a live room, select Start · Microphone to share pitch readings. The host ass
 
 ### Self-host live Party
 
-The default build serves solo practice. To include live rooms, set `VITE_PARTY_LIVE=1` when building the web app. For Docker, pass the flag as a build argument.
+The default build serves solo practice. To enable live rooms, set `VITE_PARTY_LIVE=true` and `VITE_SITE_URL` to your public HTTPS site URL in the root `.env`. Compose passes both settings to the web build. The room server derives the allowed origin from the same URL.
 
 ```sh
-docker build --build-arg VITE_PARTY_LIVE=1 -t ktone-party .
-KTONE_ORIGIN=https://example.org docker compose --profile party up --build rooms
+docker compose --profile prod --profile party up --build app rooms
 ```
 
-Replace the example origin with the public HTTPS origin of your web app. Serve the web image there and route `/party/ws` on that origin to the room service at `http://127.0.0.1:8787`. Forward the browser's Origin header and the HTTP/1.1 WebSocket upgrade. Set the proxy idle timeout to at least 30 seconds and rate-limit connections per client at the proxy.
+Serve the web image at that URL and route `/party/ws` on that origin to the room service at `http://127.0.0.1:8787`. Forward the browser's Origin header and the HTTP/1.1 WebSocket upgrade. Set the proxy idle timeout to at least 30 seconds and rate-limit connections per client at the proxy.
 
 Open `/party.html` on the public origin to create a room. Invitations use that same address, so every device must be able to reach it. The solo app remains available at `/` and works offline after the first visit.
 
@@ -58,9 +57,9 @@ Open `/party.html` on the public origin to create a room. Invitations use that s
 
 The web app and PWA use the defaults in [`.env.example`](.env.example). To customize them, copy the template to `.env` at the repository root if you have no local file yet. Otherwise, edit the existing file and copy in any missing keys. Exported shell variables override file values.
 
-Compose reads the root file automatically. It forwards the public `VITE_` settings to the web, dev and e2e services and passes them as build arguments to the production app. Vite reads the same root file outside Docker. Move existing settings from `web/.env*` into the root file. Keep secrets out of public settings.
+Compose reads the root file automatically. It forwards the public `VITE_` settings to the web, dev and e2e services and passes them as build arguments to the production app. Vite reads the same root file outside Docker. Move existing settings from `web/.env*` into the root file. Use `true` or `false` for Party and one site URL for both the app and rooms. The build reads the commit SHA automatically from CI or Git and displays `dev` when neither is available. Keep secrets out of public settings.
 
-For local live rooms, set `VITE_PARTY_LIVE=1` and `KTONE_ORIGIN=http://localhost:5173`, then run `docker compose --profile party up --build web rooms`. Open [party.html](http://localhost:5173/party.html).
+For local live rooms, set `VITE_PARTY_LIVE=true` and `VITE_SITE_URL=http://localhost:5173`, then run `docker compose --profile party up --build web rooms`. Open [party.html](http://localhost:5173/party.html).
 
 After editing the file, run `docker compose config -q` and restart the affected services with `docker compose up`. Rebuild the static app with `docker compose --profile prod up --build app` after changing a public setting.
 

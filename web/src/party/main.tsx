@@ -12,7 +12,7 @@ if (settings.theme !== 'system') document.documentElement.dataset.theme = settin
 
 createRoot(document.getElementById('root')!).render(
   <I18nProvider lang={settings.lang}>
-    {import.meta.env.VITE_PARTY_LIVE === '1' ? (
+    {import.meta.env.VITE_PARTY_LIVE === 'true' ? (
       <LiveParty settings={settings} />
     ) : (
       <PartyPreview settings={settings} />

@@ -1,4 +1,5 @@
 /// <reference types="vitest" />
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
@@ -6,9 +7,7 @@ import react from '@vitejs/plugin-react';
 import { precacheServiceWorker } from './sw/precache';
 import { siteFiles } from './seo/site';
 
-// Build info for the settings "About" section (src/buildInfo.ts): the package
-// version and the short commit SHA from VITE_GIT_SHA (Docker build arg) or
-// GITHUB_SHA (GitHub Actions), "dev" when neither is set.
+// Build information for the settings "About" section.
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string;
 };
@@ -16,15 +15,21 @@ export const envDir = fileURLToPath(new URL('../', import.meta.url));
 
 export function webConfig(mode: string, directory = envDir) {
   const env = loadEnv(mode, directory, 'VITE_');
-  const liveParty = env.VITE_PARTY_LIVE === '1';
-  const gitSha = (env.VITE_GIT_SHA || process.env.GITHUB_SHA || '').trim().slice(0, 7);
+  const liveParty = env.VITE_PARTY_LIVE === 'true';
+  const gitSha =
+    process.env.GITHUB_SHA ||
+    spawnSync('git', ['rev-parse', 'HEAD'], {
+      cwd: directory,
+      encoding: 'utf8',
+    }).stdout;
+  const revision = gitSha?.trim().slice(0, 7) || 'dev';
 
   return {
     envDir: directory,
     plugins: [react(), siteFiles(), precacheServiceWorker()],
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),
-      __GIT_SHA__: JSON.stringify(gitSha || 'dev'),
+      __GIT_SHA__: JSON.stringify(revision),
     },
     build: {
       rollupOptions: {

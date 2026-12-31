@@ -36,7 +36,7 @@ Use the original roadmap below for feature scope.
 - Apply ink blue, warm ivory, electric blue controls, bold numerals and fine staff lines across both themes. Keep the pitch accuracy colors. Refresh the logo, PWA and Android icons, launch colors and social preview.
 - Describe the tuner and file-based practice in the searchable HTML, page title, descriptions, structured data, share cards and manifest. Preserve the configurable canonical origin, sitemap and offline support. Keep the development preview out of production builds.
 - Prototype Party from both tabs with simulated host and guest views. Cover invitations, readiness, microphone status, per-singer tuning, shared score practice, part assignments, reconnection and leaving. The host switches the entire room between modes, retaining paused rehearsal state. Guests follow the host. Live rooms require M5–M7 and the Phase 1 gate.
-- Run the preview at `/party.html` on the Vite development server. The default QR and room code open a local simulation. Set `VITE_PARTY_LIVE=1` for the live room workflow described in the README. The production PWA and APK exclude this entry point.
+- Run the preview at `/party.html` on the Vite development server. The default QR and room code open a local simulation. Set `VITE_PARTY_LIVE=true` for the live room workflow described in the README. The production PWA and APK exclude this entry point.
 - Verify keyboard access, small screens and landscape, both themes, offline import, audio shutdown and session restoration. Run web and Android checks and record outstanding physical device checks.
 
 ### Studio follow-up – phrase practice and bass recognition

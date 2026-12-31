@@ -8,13 +8,13 @@ import { webConfig } from '../vite.config';
 it('uses the same root settings for the Party entry and build label', () => {
   const root = mkdtempSync(join(tmpdir(), 'ktone-env-'));
   try {
-    writeFileSync(join(root, '.env'), 'VITE_PARTY_LIVE=1\nVITE_GIT_SHA=abcdef1234\n');
+    writeFileSync(join(root, '.env'), 'VITE_PARTY_LIVE=true\n');
     vi.stubEnv('VITE_PARTY_LIVE', undefined);
-    vi.stubEnv('VITE_GIT_SHA', undefined);
+    vi.stubEnv('GITHUB_SHA', 'abcdef1234');
     const settings = webConfig('production', root);
     expect(settings.build.rollupOptions.input).toContain('party.html');
     expect(settings.define.__GIT_SHA__).toBe('"abcdef1"');
-    vi.stubEnv('VITE_PARTY_LIVE', '0');
+    vi.stubEnv('VITE_PARTY_LIVE', 'false');
     expect(webConfig('production', root).build.rollupOptions.input).toBe('index.html');
   } finally {
     vi.unstubAllEnvs();

@@ -3,9 +3,16 @@ import { once } from 'node:events';
 import test from 'node:test';
 import { WebSocket } from 'ws';
 import { Rooms } from './rooms.js';
-import { createRoomServer } from './server.js';
+import { createRoomServer, roomOrigin } from './server.js';
 
 const origin = 'https://ktone.test';
+
+test('derives the allowed origin from the configured site URL', () => {
+  assert.equal(roomOrigin('https://ktone.test/tuner/'), origin);
+  assert.equal(roomOrigin('http://localhost:5173/'), 'http://localhost:5173');
+  assert.throws(() => roomOrigin('http://ktone.test'));
+  assert.throws(() => roomOrigin(''));
+});
 
 async function setup(t) {
   let now = 0;

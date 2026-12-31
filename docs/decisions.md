@@ -1,5 +1,13 @@
 # Decision log
 
+## 2026-12-31 – M7 room load baseline
+
+`node --test server/server.test.js` passed all 14 tests. A full room refused a 33rd member and admitted a replacement after expiry. Invalid pitch batches disconnected their senders while the host remained responsive.
+
+`node server/load.js` ran on Linux with Node 26.15.0. One process hosted the server and 32 loopback clients with a shared monotonic clock. Each client sent one synthetic input at 5 Hz. Over 60.4 seconds all 307,200 expected deliveries arrived, including each sender's own readings. Outbound pitch JSON totaled 51.9 MB. The 95th percentile from submission to decoded receipt was 17.1 ms. Combined CPU time was 5.02 seconds and peak resident memory was 128 MB.
+
+The shared clock avoids clock estimation error. This baseline excludes TLS, network jitter, microphone capture and rendering. Wi-Fi timing, Android WebView networking and the 30-minute physical rehearsal still require device tests.
+
 ## 2026-12-31 – M6 rehearsal timing and capture
 
 The room service schedules play two seconds ahead. Clients estimate the server clock from the lowest RTT of the last ten ping/pong samples. This reduces sensitivity to queued snapshots. The host can enable score audio and three half-second count-in clicks on its audio clock. Guests follow the visual clock. During playback the player can resynchronize at a loop boundary. The count-in uses a fixed interval independent of the score meter.

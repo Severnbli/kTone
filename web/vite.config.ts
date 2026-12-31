@@ -11,6 +11,7 @@ import { siteFiles } from './seo/site';
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string;
 };
+const liveParty = process.env.VITE_PARTY_LIVE === '1';
 const gitSha = (process.env.VITE_GIT_SHA || process.env.GITHUB_SHA || '').trim().slice(0, 7);
 
 export default defineConfig({
@@ -19,13 +20,15 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
     __GIT_SHA__: JSON.stringify(gitSha || 'dev'),
   },
+  build: {
+    rollupOptions: {
+      input: liveParty ? ['index.html', 'party.html'] : 'index.html',
+    },
+  },
   server: {
     host: true,
     port: 5173,
-    proxy:
-      process.env.VITE_PARTY_LIVE === '1'
-        ? { '/party/ws': { target: 'ws://127.0.0.1:8787', ws: true } }
-        : undefined,
+    proxy: liveParty ? { '/party/ws': { target: 'ws://127.0.0.1:8787', ws: true } } : undefined,
   },
   preview: { port: 4173, strictPort: true },
   test: {

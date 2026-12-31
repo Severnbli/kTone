@@ -35,6 +35,7 @@ COPY --chown=node:node web web
 ARG VITE_SITE_URL
 # Commit shown as the build in the settings "About" section ("dev" when unset).
 ARG VITE_GIT_SHA
+ARG VITE_PARTY_LIVE=0
 RUN ./scripts/build-wasm.sh && pnpm -C web build
 
 # --- runtime: static files served by nginx ----------------------------------

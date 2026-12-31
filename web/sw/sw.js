@@ -67,12 +67,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === 'navigate') {
-    // Single-page app: any in-scope navigation gets this build's index.html.
-    event.respondWith(fromCache(request, INDEX));
-    return;
-  }
   url.search = '';
   url.hash = '';
+  if (request.mode === 'navigate') {
+    // Serve explicit HTML entries, including invitations with a room query.
+    // Other navigations use the solo app's SPA fallback.
+    const entry = url.pathname.endsWith('.html') && precached.has(url.href);
+    event.respondWith(entry ? fromCache(url.href) : fromCache(request, INDEX));
+    return;
+  }
   if (precached.has(url.href)) event.respondWith(fromCache(url.href));
 });

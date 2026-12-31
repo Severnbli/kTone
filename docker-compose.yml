@@ -1,3 +1,8 @@
+x-web-settings: &web-settings
+  VITE_SITE_URL: "${VITE_SITE_URL:-}"
+  VITE_GIT_SHA: "${VITE_GIT_SHA:-}"
+  VITE_PARTY_LIVE: "${VITE_PARTY_LIVE:-0}"
+
 services:
   rooms:
     profiles: ["party"]
@@ -5,6 +10,7 @@ services:
       context: .
       dockerfile: server/Dockerfile
     environment:
+      KTONE_CONTAINER: "1"
       KTONE_ORIGIN: "${KTONE_ORIGIN:-}"
     ports:
       - "127.0.0.1:8787:8787"
@@ -20,6 +26,7 @@ services:
     image: ktone-dev:latest
     working_dir: /work
     environment:
+      <<: *web-settings
       npm_config_store_dir: /home/node/.local/share/pnpm/store
     volumes:
       - .:/work
@@ -35,7 +42,9 @@ services:
     image: ktone-dev:latest
     working_dir: /work
     environment:
+      <<: *web-settings
       npm_config_store_dir: /home/node/.local/share/pnpm/store
+      KTONE_ROOMS_URL: ws://rooms:8787
     command: sh -c "pnpm -C web install --frozen-lockfile && pnpm -C web wasm && pnpm -C web dev --host 0.0.0.0"
     ports:
       - "5173:5173"
@@ -49,6 +58,7 @@ services:
     build:
       context: .
       target: runtime
+      args: *web-settings
     image: severnbli/ktone:local
     ports:
       - "8080:80"
@@ -64,6 +74,7 @@ services:
     working_dir: /work/web
     environment:
       CI: "1"
+      <<: *web-settings
       npm_config_store_dir: /home/node/.local/share/pnpm/store
     command: >
       sh -c "npm i -g --prefix /tmp/npm-global pnpm@9.15.0 &&

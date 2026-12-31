@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test';
 
+import { loadEnv } from 'vite';
+import { envDir } from '../vite.config';
+
 test.use({ serviceWorkers: 'allow' });
 
 test('an installed solo app opens the live Party invitation with its room code', async ({
   page,
 }) => {
-  test.skip(process.env.VITE_PARTY_LIVE !== '1', 'Party is opt-in');
+  test.skip(loadEnv('production', envDir, 'VITE_').VITE_PARTY_LIVE !== '1', 'Party is opt-in');
   await page.goto('/');
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

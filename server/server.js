@@ -32,6 +32,14 @@ function parse(data, binary) {
     return message;
 }
 
+export function roomOrigin(siteUrl) {
+  const url = URL.parse(siteUrl);
+  if (!url || (url.protocol !== 'https:' && url.origin !== 'http://localhost:5173')) {
+    throw new Error('Set VITE_SITE_URL to the HTTPS site URL or http://localhost:5173');
+  }
+  return url.origin;
+}
+
 export function createRoomServer(origin, rooms = new Rooms()) {
   const server = createServer((request, response) => response.writeHead(404).end());
   const sockets = new WebSocketServer({

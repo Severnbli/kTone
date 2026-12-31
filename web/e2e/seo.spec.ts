@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-const SITE = 'https://ktone.severnbli.dev';
+import { loadEnv } from 'vite';
+import { resolveSiteUrl } from '../seo/site';
+import { envDir } from '../vite.config';
+
+const SITE = resolveSiteUrl(loadEnv('production', envDir, 'VITE_').VITE_SITE_URL);
 
 test('the head carries title, description, canonical and link preview tags', async ({ page }) => {
   await page.goto('/');

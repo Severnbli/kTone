@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-docker compose run --build --rm -e VITE_GIT_SHA="$(git rev-parse --short HEAD)" dev sh -ec '
+docker compose run --build --rm dev sh -ec '
   pnpm -C web install --frozen-lockfile
   pnpm -C web wasm
   pnpm -C web build

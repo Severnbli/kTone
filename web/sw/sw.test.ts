@@ -116,7 +116,7 @@ describe('service worker', () => {
     expect(await worklet?.text()).toBe('net:/app/pitch-worklet.js');
   });
 
-  it('serves invitation links from the Party entry only in enabled builds', async () => {
+  it('serves invitation links from the Party entry when present in the cache', async () => {
     const invitation = `${SCOPE}party.html?room=ABCDEFGHJK`;
     for (const enabled of [false, true]) {
       online();

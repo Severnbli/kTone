@@ -6,16 +6,24 @@ import { PartyPreview } from './PartyPreview';
 import '../styles.css';
 import './party.css';
 
-const settings = loadSettings();
-document.documentElement.lang = settings.lang;
-if (settings.theme !== 'system') document.documentElement.dataset.theme = settings.theme;
+async function start() {
+  const live = await fetch('/party-config.json', { cache: 'no-store' })
+    .then(async (response) => response.ok && (await response.json()) === true)
+    .catch(() => false);
+  if (!live && import.meta.env.PROD) {
+    location.replace(import.meta.env.BASE_URL);
+    return;
+  }
 
-createRoot(document.getElementById('root')!).render(
-  <I18nProvider lang={settings.lang}>
-    {import.meta.env.VITE_PARTY_LIVE === '1' ? (
-      <LiveParty settings={settings} />
-    ) : (
-      <PartyPreview settings={settings} />
-    )}
-  </I18nProvider>,
-);
+  const settings = loadSettings();
+  document.documentElement.lang = settings.lang;
+  if (settings.theme !== 'system') document.documentElement.dataset.theme = settings.theme;
+
+  createRoot(document.getElementById('root')!).render(
+    <I18nProvider lang={settings.lang}>
+      {live ? <LiveParty settings={settings} /> : <PartyPreview settings={settings} />}
+    </I18nProvider>,
+  );
+}
+
+void start();

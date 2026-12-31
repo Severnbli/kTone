@@ -1,7 +1,6 @@
 x-web-settings: &web-settings
   VITE_SITE_URL: "${VITE_SITE_URL:-}"
-  VITE_GIT_SHA: "${VITE_GIT_SHA:-}"
-  VITE_PARTY_LIVE: "${VITE_PARTY_LIVE:-0}"
+  VITE_PARTY_LIVE: "${VITE_PARTY_LIVE:-false}"
 
 services:
   rooms:
@@ -11,7 +10,7 @@ services:
       dockerfile: server/Dockerfile
     environment:
       KTONE_CONTAINER: "1"
-      KTONE_ORIGIN: "${KTONE_ORIGIN:-}"
+      VITE_SITE_URL: "${VITE_SITE_URL:-}"
     ports:
       - "127.0.0.1:8787:8787"
     mem_limit: 256m
@@ -58,7 +57,10 @@ services:
     build:
       context: .
       target: runtime
-      args: *web-settings
+      args:
+        VITE_SITE_URL: "${VITE_SITE_URL:-}"
+    environment:
+      VITE_PARTY_LIVE: "${VITE_PARTY_LIVE:-false}"
     image: severnbli/ktone:local
     ports:
       - "8080:80"

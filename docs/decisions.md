@@ -1,5 +1,13 @@
 # Decision log
 
+## 2026-12-31 – M7 playback and screen wake
+
+Party uses the existing screen wake lock during connected playback, including the count-in. Both hosts and guests follow the score. The lock ends at pause, completion, disconnect or exit. Reusing the visibility handler lets the browser release the screen when hidden and reacquire it on return.
+
+Samsung SM-S731B Firefox hosted via USB with `adb reverse tcp:5173 tcp:5173`. Desktop Chrome joined and received the shared duet, loop, play and pause. On a second run Android reported one screen wake lock during playback and zero after pause and room closure. Chrome was disabled on this phone. Two Playwright WebKit clients in Docker also verified sharing, play and pause.
+
+Web lint, build and 489 tests passed with `npm run lint`, `npm run build` and `NODE_OPTIONS=--no-experimental-webstorage npm test` in web. `docker compose run --rm e2e` passed all 41 Chromium tests. These short browser sessions leave native Android networking, sustained rehearsal and physical timing open.
+
 ## 2026-12-31 – M7 room load baseline
 
 `node --test server/server.test.js` passed all 14 tests. A full room refused a 33rd member and admitted a replacement after expiry. Invalid pitch batches disconnected their senders while the host remained responsive.

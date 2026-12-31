@@ -1,5 +1,22 @@
 # Decision log
 
+## 2026-12-31 – Phase 2 browser rehearsal
+
+Use three isolated Chromium contexts against the production web build and a loopback room server. Substitute Web Audio tones at the microphone boundary so the real channel splitter, WASM detector and WebSocket protocol process four distinct inputs. This exercises the full browser path beyond the existing component tests with mocked sockets.
+
+All clients opened the invitation under service worker control. The desktop host supplied A4 and C5 on separate channels. Two narrow guest views supplied G4 and E4. Each client showed all four readings with two inputs per part. Play advanced all three positions and pause produced the same position everywhere. After the server socket dropped, the guest resumed with its part intact, restarted capture manually and sent readings again. Ending the room returned the guest to the entry form.
+
+With the WASM build and web and server dependencies installed, run from the repository root.
+
+```sh
+docker compose run --rm dev pnpm -C web build
+docker compose run --rm -e VITE_PARTY_LIVE=true e2e node --experimental-strip-types scripts/rehearse-party.mjs
+```
+
+The rehearsal passed using an existing WASM package and `npm run build` in web. Web lint and `NODE_OPTIONS=--no-experimental-webstorage npm test` passed with 491 tests. `docker compose run --rm e2e` passed 42 tests with the room service stopped, including offline score import and reopening.
+
+For the physical gate, use a desktop with two microphones and two mobile guests. Scan the host QR code, assign two singers per part and check each input alone before singing together. Interrupt a guest connection during practice and confirm that capture requires a manual restart. Record the devices, browsers, network, start skew, feedback latency and resource use during a 30-minute rehearsal. The browser run used the invitation link directly and measured neither physical capture nor audio timing.
+
 ## 2026-12-31 – M7 browser release
 
 Every production build includes `party.html`. The web server exposes the current `VITE_PARTY_LIVE` switch at `/party-config.json` outside the service worker cache, so one image can serve either mode. A disabled or unavailable switch sends production invitations to solo practice. A build-time switch would require rebuilding to change availability. The service worker selects precached HTML entries by path, preserving invitation queries in the browser. Other navigations retain the solo fallback. Native Android integration is outside the current scope.

@@ -54,6 +54,18 @@ Open `/party.html` on the public origin to create a room. Invitations use that s
 - Installable PWA that works offline, on phones, tablets and desktops; Russian and English UI
 - Pitch detection in Rust (McLeod pitch method) compiled to WebAssembly, with low latency from voice to screen
 
+## Environment settings
+
+The web app and PWA use the defaults in [`.env.example`](.env.example). To customize them, copy the template to `.env` at the repository root if you have no local file yet. Otherwise, edit the existing file and copy in any missing keys. Exported shell variables override file values.
+
+Compose reads the root file automatically. It forwards the public `VITE_` settings to the web, dev and e2e services and passes them as build arguments to the production app. Vite reads the same root file outside Docker. Move existing settings from `web/.env*` into the root file. Keep secrets out of public settings.
+
+For local live rooms, set `VITE_PARTY_LIVE=1` and `KTONE_ORIGIN=http://localhost:5173`, then run `docker compose --profile party up --build web rooms`. Open [party.html](http://localhost:5173/party.html).
+
+After editing the file, run `docker compose config -q` and restart the affected services with `docker compose up`. Rebuild the static app with `docker compose --profile prod up --build app` after changing a public setting.
+
+To add a setting, place it next to related keys in the template. Document its purpose, valid values, default and an example in `#` comments above it. Update the reader and the relevant Compose environment or build arguments. For a build argument, declare it in the Dockerfile too. Verify the default and an override.
+
 ## Android
 
 The APK includes both modes, the audio worklet and Rust/WebAssembly detector. It works offline from the first launch on Android 8.0 or newer with an up-to-date Android System WebView. Tap Start and allow microphone access to tune. Leaving the app stops the microphone and drone.
@@ -106,7 +118,7 @@ The canonical link, Open Graph and JSON-LD tags in the page, `robots.txt` and `s
 docker build --target runtime --build-arg VITE_SITE_URL=https://tuner.example.org -t ktone .
 ```
 
-Outside Docker, set `VITE_SITE_URL` in the environment or in `web/.env.production` before `pnpm -C web build`. It must be an absolute `http(s)` URL without a trailing slash; a path prefix is kept as is.
+Outside Docker, set `VITE_SITE_URL` in the environment or root `.env` before `pnpm -C web build`. Use an absolute HTTP(S) URL with an optional path prefix. The build removes trailing slashes.
 
 ## Development
 

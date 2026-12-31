@@ -328,3 +328,45 @@ test('drops superseded pitch batches and rejects bad timestamps and input identi
   host.send({type:'pitch',sequence:2,revision,samples:[{...sample,at:251}]});
   assert.equal((await once(host.socket,'close'))[0],1008);
 });
+
+test('a full room rejects a new guest and releases capacity after expiry', { timeout: 5000 }, async (t) => {
+  const { host, join, advance } = await setup(t);
+  let guest;
+  for (let i = 1; i < 32; i++) {
+    guest = await join();
+    assert.equal((await guest.next()).id, i);
+    await host.next();
+  }
+  const denied = await join();
+  assert.equal((await once(denied.socket, 'close'))[0], 1008);
+  guest.socket.terminate();
+  await host.next();
+  advance(30_000);
+  assert.equal((await host.next()).members.length, 31);
+  const replacement = await join();
+  assert.equal((await replacement.next()).id, 32);
+  advance(15 * 60_000);
+  await once(host.socket, 'close');
+});
+
+test('malformed batches disconnect only their sender', { timeout: 5000 }, async (t) => {
+  const { host, join } = await setup(t);
+  const sample = { input: 0, at: 0, frequency: 440, level: 0.1, clarity: 0.9, state: 'voiced', part: '' };
+  for (const samples of [
+    [null],
+    [sample, sample],
+    [{ ...sample, input: 4 }],
+    [{ ...sample, at: -2001 }],
+    [{ ...sample, clarity: 1.01 }],
+    [{ ...sample, part: 'unknown' }],
+    [{ ...sample, frequency: 440, audio: 'raw' }],
+  ]) {
+    const guest = await join();
+    const { revision } = await host.next();
+    guest.send({ type: 'pitch', sequence: 1, revision, samples });
+    assert.equal((await once(guest.socket, 'close'))[0], 1008);
+    assert.equal((await host.next()).members.at(-1).connected, false);
+  }
+  host.send({ type: 'ping', sent: 0 });
+  assert.equal((await host.next()).type, 'pong');
+});

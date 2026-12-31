@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { documentVisibility } from '../audio/lifecycle';
+import { browserWakeLock, ScreenWakeLock } from '../audio/wakeLock';
 import { Brand, ModeTabs } from '../components/ModeTabs';
 import { useI18n } from '../i18n/context';
 import { listScores, loadScore } from '../score/library';
@@ -158,6 +160,17 @@ function Session({
     const timer = setInterval(() => setNow(performance.now()), 40);
     return () => clearInterval(timer);
   }, [connected]);
+  const duration = shared?.track.duration ?? 0;
+  const serverNow = connected ? now + offset : (room?.now ?? 0);
+  const position = transport ? positionAt(transport, serverNow, duration) : 0;
+  const playing = !!transport?.playing && position < duration;
+  const keepAwake = connected && playing;
+  useEffect(() => {
+    if (!keepAwake) return;
+    const lock = new ScreenWakeLock(browserWakeLock(), documentVisibility());
+    lock.set('practice', true);
+    return () => lock.dispose();
+  }, [keepAwake]);
   const local = room?.members.find((member) => member.id === id);
   if (!room || !local) return <p role="status">{copy.waiting}</p>;
   const host = id === 0;
@@ -165,13 +178,9 @@ function Session({
   const scoreRevision = room.scoreRevision;
   const score = shared?.revision === scoreRevision ? shared.score : undefined;
   const track = shared?.track;
-  const duration = track?.duration ?? 0;
-  const serverNow = connected ? now + offset : room.now;
-  const position = transport ? positionAt(transport, serverNow, duration) : 0;
   const countdown = transport?.playing
     ? Math.min(3, Math.ceil((transport.startedAt - serverNow) / 500))
     : 0;
-  const playing = !!transport?.playing && position < duration;
   function configure(change: Partial<Transport>) {
     if (!transport || !control) return;
     const { speed, transpose, loop } = transport;

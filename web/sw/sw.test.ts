@@ -116,6 +116,20 @@ describe('service worker', () => {
     expect(await worklet?.text()).toBe('net:/app/pitch-worklet.js');
   });
 
+  it('serves invitation links from the Party entry only in enabled builds', async () => {
+    const invitation = `${SCOPE}party.html?room=ABCDEFGHJK`;
+    for (const enabled of [false, true]) {
+      online();
+      const build = manifest('v1');
+      if (enabled) build.files.push('party.html');
+      const sw = createWorker(build);
+      await sw.lifecycle('install');
+      offline();
+      const response = await sw.fetch(invitation, { mode: 'navigate' });
+      expect(await response?.text()).toBe(enabled ? 'net:/app/party.html' : 'net:/app/index.html');
+    }
+  });
+
   it('serves the worklet from its own build even when the network has a newer one', async () => {
     online();
     const sw = createWorker(manifest('v1'));

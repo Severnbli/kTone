@@ -1,5 +1,29 @@
 # Decision log
 
+## 2026-12-31 – M7 browser release
+
+The production build includes `party.html` only with `VITE_PARTY_LIVE=1`. A separate entry keeps the solo deployment independent of the room service. The service worker selects precached HTML entries by path, preserving invitation queries in the browser. Other navigations retain the solo fallback. Native Android integration is outside the current scope.
+
+Samsung Firefox hosted a silent duet loop over USB with a desktop Chrome guest. The guest recorded 121 playhead samples at roughly one-second intervals, with 120 changes between consecutive readings. Android held its screen lock for over two minutes and released it after the room ended. The monitor timed out on its next read because the host closed the room and the slider disappeared. The requested two-minute run leaves the longer endurance check, four live singers, physical multi-input capture, QR scanning and cross-device audio timing open.
+
+Web lint, both builds and 490 tests passed. The default Chromium suite passed 41 tests and skipped the opt-in invitation case. With Party enabled, the invitation and offline microphone tests both passed against the production preview. CI now runs both cases with Party enabled.
+
+## 2026-12-31 – M7 playback and screen wake
+
+Party uses the existing screen wake lock during connected playback, including the count-in. Both hosts and guests follow the score. The lock ends at pause, completion, disconnect or exit. Reusing the visibility handler lets the browser release the screen when hidden and reacquire it on return.
+
+Samsung SM-S731B Firefox hosted via USB with `adb reverse tcp:5173 tcp:5173`. Desktop Chrome joined and received the shared duet, loop, play and pause. On a second run Android reported one screen wake lock during playback and zero after pause and room closure. Chrome was disabled on this phone. Two Playwright WebKit clients in Docker also verified sharing, play and pause.
+
+Web lint, build and 489 tests passed with `npm run lint`, `npm run build` and `NODE_OPTIONS=--no-experimental-webstorage npm test` in web. `docker compose run --rm e2e` passed all 41 Chromium tests. These short browser sessions leave sustained rehearsal and physical timing open.
+
+## 2026-12-31 – M7 room load baseline
+
+`node --test server/server.test.js` passed all 14 tests. A full room refused a 33rd member and admitted a replacement after expiry. Invalid pitch batches disconnected their senders while the host remained responsive.
+
+`node server/load.js` ran on Linux with Node 26.15.0. One process hosted the server and 32 loopback clients with a shared monotonic clock. Each client sent one synthetic input at 5 Hz. Over 60.4 seconds all 307,200 expected deliveries arrived, including each sender's own readings. Outbound pitch JSON totaled 51.9 MB. The 95th percentile from submission to decoded receipt was 17.1 ms. Combined CPU time was 5.02 seconds and peak resident memory was 128 MB.
+
+The shared clock avoids clock estimation error. This baseline excludes TLS, network jitter, microphone capture and rendering. Wi-Fi timing and the 30-minute physical rehearsal still require device tests.
+
 ## 2026-12-31 – M6 rehearsal timing and capture
 
 The room service schedules play two seconds ahead. Clients estimate the server clock from the lowest RTT of the last ten ping/pong samples. This reduces sensitivity to queued snapshots. The host can enable score audio and three half-second count-in clicks on its audio clock. Guests follow the visual clock. During playback the player can resynchronize at a loop boundary. The count-in uses a fixed interval independent of the score meter.

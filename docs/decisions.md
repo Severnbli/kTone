@@ -2,7 +2,7 @@
 
 ## 2026-12-31 – M7 browser release
 
-The production build includes `party.html` only with `VITE_PARTY_LIVE=true`. A separate entry keeps the solo deployment independent of the room service. The service worker selects precached HTML entries by path, preserving invitation queries in the browser. Other navigations retain the solo fallback. Native Android integration is outside the current scope.
+Every production build includes `party.html`. The web server exposes the current `VITE_PARTY_LIVE` switch at `/party-config.json` outside the service worker cache, so one image can serve either mode. A disabled or unavailable switch sends production invitations to solo practice. A build-time switch would require rebuilding to change availability. The service worker selects precached HTML entries by path, preserving invitation queries in the browser. Other navigations retain the solo fallback. Native Android integration is outside the current scope.
 
 Samsung Firefox hosted a silent duet loop over USB with a desktop Chrome guest. The guest recorded 121 playhead samples at roughly one-second intervals, with 120 changes between consecutive readings. Android held its screen lock for over two minutes and released it after the room ended. The monitor timed out on its next read because the host closed the room and the slider disappeared. The requested two-minute run leaves the longer endurance check, four live singers, physical multi-input capture, QR scanning and cross-device audio timing open.
 

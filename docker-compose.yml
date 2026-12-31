@@ -57,7 +57,10 @@ services:
     build:
       context: .
       target: runtime
-      args: *web-settings
+      args:
+        VITE_SITE_URL: "${VITE_SITE_URL:-}"
+    environment:
+      VITE_PARTY_LIVE: "${VITE_PARTY_LIVE:-false}"
     image: severnbli/ktone:local
     ports:
       - "8080:80"

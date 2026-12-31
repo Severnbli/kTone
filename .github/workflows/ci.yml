@@ -74,7 +74,7 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm -C web exec playwright install --with-deps chromium
       - run: pnpm -C web e2e
-      - name: Check opt-in Party build and offline solo mode
+      - name: Check live Party configuration and offline solo mode
         env:
           VITE_PARTY_LIVE: 'true'
         run: pnpm -C web exec playwright test e2e/party.spec.ts e2e/offline.spec.ts

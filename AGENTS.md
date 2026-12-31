@@ -66,7 +66,7 @@ Before every commit run the checks for the parts you touched: Rust fmt + clippy 
 - Use `true` and `false` for boolean settings. Derive related values from a single setting and keep generated build metadata out of the template.
 - Keep settings for each feature adjacent under a shared heading. Put a descriptive `#` comment immediately above each value with its purpose, accepted values, default or required conditions, and an example.
 - When adding or changing a setting, update the template, reader, Compose mapping and README together. Keep defaults consistent and document any migration. Pass only the required keys to each service.
-- Use `VITE_` only for public web settings. Read them through Vite's root environment directory and map build settings through Compose and Dockerfile arguments. Keep server settings in the server environment.
+- Use `VITE_` only for public web settings. Read them through Vite's root environment directory and map build settings through Compose and Dockerfile arguments. Pass runtime switches to the running service and keep them outside the service worker cache. Keep server settings in the server environment.
 - Check defaults and overrides with `docker compose config -q` and the affected build or service. Test precedence and validation when changing readers.
 
 ### CI/CD

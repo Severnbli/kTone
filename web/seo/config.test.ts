@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { webConfig } from '../vite.config';
 
-it('uses the same root settings for the Party entry and build label', () => {
+it('always builds Party and only proxies live rooms when enabled', () => {
   const root = mkdtempSync(join(tmpdir(), 'ktone-env-'));
   try {
     writeFileSync(join(root, '.env'), 'VITE_PARTY_LIVE=true\n');
@@ -15,7 +15,10 @@ it('uses the same root settings for the Party entry and build label', () => {
     expect(settings.build.rollupOptions.input).toContain('party.html');
     expect(settings.define.__GIT_SHA__).toBe('"abcdef1"');
     vi.stubEnv('VITE_PARTY_LIVE', 'false');
-    expect(webConfig('production', root).build.rollupOptions.input).toBe('index.html');
+    const disabled = webConfig('production', root);
+    expect(disabled.build.rollupOptions.input).toEqual(settings.build.rollupOptions.input);
+    expect(disabled.server.proxy).toBeUndefined();
+    expect(settings.server.proxy).toHaveProperty('/party/ws');
   } finally {
     vi.unstubAllEnvs();
     rmSync(root, { recursive: true, force: true });

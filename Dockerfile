@@ -35,12 +35,12 @@ COPY --chown=node:node web web
 ARG VITE_SITE_URL
 # Commit shown as the build in the settings "About" section ("dev" when unset).
 ARG GITHUB_SHA
-ARG VITE_PARTY_LIVE=false
 RUN ./scripts/build-wasm.sh && pnpm -C web build
 
 # --- runtime: static files served by nginx ----------------------------------
 FROM nginx:1.27.3-alpine AS runtime
 
+COPY --chmod=755 deploy/party-config.sh /docker-entrypoint.d/40-party-config.sh
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /work/web/dist /usr/share/nginx/html
 

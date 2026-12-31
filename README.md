@@ -27,7 +27,7 @@ In a live room, select Start · Microphone to share pitch readings. The host ass
 
 ### Self-host live Party
 
-The default build serves solo practice. To enable live rooms, set `VITE_PARTY_LIVE=true` and `VITE_SITE_URL` to your public HTTPS site URL in the root `.env`. Compose passes both settings to the web build. The room server derives the allowed origin from the same URL.
+Every build includes Party. Set `VITE_PARTY_LIVE=true` in the root `.env` to enable live rooms. Set `VITE_SITE_URL` to the public HTTPS address when deploying the site. The room server derives the allowed origin from that URL.
 
 ```sh
 docker compose --profile prod --profile party up --build app rooms
@@ -57,11 +57,11 @@ Open `/party.html` on the public origin to create a room. Invitations use that s
 
 The web app and PWA use the defaults in [`.env.example`](.env.example). To customize them, copy the template to `.env` at the repository root if you have no local file yet. Otherwise, edit the existing file and copy in any missing keys. Exported shell variables override file values.
 
-Compose reads the root file automatically. It forwards the public `VITE_` settings to the web, dev and e2e services and passes them as build arguments to the production app. Vite reads the same root file outside Docker. Move existing settings from `web/.env*` into the root file. Use `true` or `false` for Party and one site URL for both the app and rooms. The build reads the commit SHA automatically from CI or Git and displays `dev` when neither is available. Keep secrets out of public settings.
+Compose reads the root file automatically. It passes `VITE_SITE_URL` to the production build and `VITE_PARTY_LIVE` to the running web service. Vite reads the same root file outside Docker. Move existing settings from `web/.env*` into the root file. Use `true` or `false` for Party and one site URL for both the app and rooms. The build reads the commit SHA automatically from CI or Git and displays `dev` when neither is available. Keep secrets out of public settings.
 
 For local live rooms, set `VITE_PARTY_LIVE=true` and `VITE_SITE_URL=http://localhost:5173`, then run `docker compose --profile party up --build web rooms`. Open [party.html](http://localhost:5173/party.html).
 
-After editing the file, run `docker compose config -q` and restart the affected services with `docker compose up`. Rebuild the static app with `docker compose --profile prod up --build app` after changing a public setting.
+After editing the file, run `docker compose config -q`. To apply a Party switch change, run `docker compose --profile prod up -d --no-build app` or `docker compose up -d web` for development. Compose recreates the service with the new setting. Reopen the Party page to apply it. With live rooms disabled, production invitations open solo practice. Rebuild the static app with `docker compose --profile prod up --build app` after changing the site URL.
 
 To add a setting, place it next to related keys in the template. Document its purpose, valid values, default and an example in `#` comments above it. Update the reader and the relevant Compose environment or build arguments. For a build argument, declare it in the Dockerfile too. Verify the default and an override.
 

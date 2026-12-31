@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { precacheServiceWorker } from './sw/precache';
 import { siteFiles } from './seo/site';
@@ -12,6 +12,18 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
   version: string;
 };
 export const envDir = fileURLToPath(new URL('../', import.meta.url));
+
+// Serve the switch independently of the built files and the service worker cache.
+function partyConfig(live: boolean): Plugin {
+  const serve = (server: { middlewares: Connect.Server }) => {
+    server.middlewares.use('/party-config.json', (_req, res) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Cache-Control', 'no-store');
+      res.end(JSON.stringify(live));
+    });
+  };
+  return { name: 'ktone:party-config', configureServer: serve, configurePreviewServer: serve };
+}
 
 export function webConfig(mode: string, directory = envDir) {
   const env = loadEnv(mode, directory, 'VITE_');
@@ -26,14 +38,14 @@ export function webConfig(mode: string, directory = envDir) {
 
   return {
     envDir: directory,
-    plugins: [react(), siteFiles(), precacheServiceWorker()],
+    plugins: [react(), siteFiles(), precacheServiceWorker(), partyConfig(liveParty)],
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),
       __GIT_SHA__: JSON.stringify(revision),
     },
     build: {
       rollupOptions: {
-        input: liveParty ? ['index.html', 'party.html'] : 'index.html',
+        input: ['index.html', 'party.html'],
       },
     },
     server: {

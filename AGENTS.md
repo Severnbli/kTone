@@ -19,12 +19,12 @@ Key ideas that set it apart from a plain tuner:
 3. Pitch curve for the last 5–10 seconds.
 4. Drone on the tonic.
 
-Later: exercises (echo, scales, intervals, sight-singing, MIDI/MusicXML import), recording with pitch overlay, progress history, native apps.
+Later: exercises (echo, scales, intervals, sight-singing, MIDI/MusicXML import), recording with pitch overlay, progress history.
 
 ## Platforms and stack
 
-- **First target:** web app (PWA) that works on phones, tablets and desktops.
-- **Audio core:** Rust, compiled to WASM for the web. Keep it platform-agnostic so it can later be reused in native apps (e.g. Flutter via flutter_rust_bridge).
+- **Current scope:** the web app and installable PWA on phones, tablets and desktops. Native apps and other platforms are outside the current roadmap. Focus implementation and verification on browsers and PWA behavior.
+- **Audio core:** Rust, compiled to WASM for the web.
 - **UI:** TypeScript + React, audio via Web Audio API and `AudioWorklet`.
 
 ### Layout
@@ -59,6 +59,14 @@ python3 scripts/make-icons.py                          # regenerate icons from a
 ```
 
 Before every commit run the checks for the parts you touched: Rust fmt + clippy + tests, and web lint + test + build. Run e2e when UI or engine behavior changes. CI runs all of them on every PR to `main` and `dev`.
+
+### Environment settings
+
+- Use the repository root `.env.example` as the template for local `.env` files. Preserve existing local edits. Commit only the template and keep private values out of Git and Docker build contexts.
+- Keep settings for each feature adjacent under a shared heading. Put a descriptive `#` comment immediately above each value with its purpose, accepted values, default or required conditions, and an example.
+- When adding or changing a setting, update the template, reader, Compose mapping and README together. Keep defaults consistent and document any migration. Pass only the required keys to each service.
+- Use `VITE_` only for public web settings. Read them through Vite's root environment directory and map build settings through Compose and Dockerfile arguments. Keep server settings in the server environment.
+- Check defaults and overrides with `docker compose config -q` and the affected build or service. Test precedence and validation when changing readers.
 
 ### CI/CD
 

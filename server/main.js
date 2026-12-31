@@ -6,5 +6,5 @@ if (!local && (!origin || new URL(origin).origin !== origin || !origin.startsWit
   throw new Error('Set KTONE_ORIGIN to the HTTPS origin of the web app');
 }
 const { server, close } = createRoomServer(origin);
-server.listen(8787, local ? '127.0.0.1' : '0.0.0.0');
+server.listen(8787, local && !process.env.KTONE_CONTAINER ? '127.0.0.1' : '0.0.0.0');
 process.once('SIGTERM', close);

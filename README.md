@@ -25,6 +25,19 @@ Open [party.html](http://localhost:5173/party.html) in two browser windows. Crea
 
 In a live room, select Start · Microphone to share pitch readings. The host assigns the first input. For additional microphones, grant access, stop capture, select an explicit device and use + Microphone. For an interface that exposes separate channels, select the channel count. Assign a part to each additional input and start capture again. The same controls are available offline under Multiple microphones in Practice. Use headphones to limit playback leakage.
 
+### Self-host live Party
+
+The default build serves solo practice. To include live rooms, set `VITE_PARTY_LIVE=1` when building the web app. For Docker, pass the flag as a build argument.
+
+```sh
+docker build --build-arg VITE_PARTY_LIVE=1 -t ktone-party .
+KTONE_ORIGIN=https://example.org docker compose --profile party up --build rooms
+```
+
+Replace the example origin with the public HTTPS origin of your web app. Serve the web image there and route `/party/ws` on that origin to the room service at `http://127.0.0.1:8787`. Forward the browser's Origin header and the HTTP/1.1 WebSocket upgrade. Set the proxy idle timeout to at least 30 seconds and rate-limit connections per client at the proxy.
+
+Open `/party.html` on the public origin to create a room. Invitations use that same address, so every device must be able to reach it. The solo app remains available at `/` and works offline after the first visit.
+
 ## Features
 
 - Real-time note, frequency and cents deviation with green / yellow / red hit zones

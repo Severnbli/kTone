@@ -18,7 +18,7 @@ See [decisions](decisions.md) for commands, results and limitations.
 | Phase 1 gate | Passed | Two duet fixtures match across five formats. Live scoring checks in `1958e89` and the speed label fix in `c1c7c3b` passed with 481 web tests, 41 Playwright tests and Android checks. See the 2026-12-30 decision log for device limits. |
 | M5 | PR [#39](https://github.com/Severnbli/kTone/pull/39) | Optional room service, validated scores, host transport, part assignment and live development UI. Verified local TLS with 32 clients and a Samsung Firefox host with two desktop guests. |
 | M6 | Development implementation | Scheduled count-in, per-input feedback and local multi-input practice. Physical multi-input and timing verification remain open. |
-| M7 | In progress | `784de30` covers room capacity, expiry, malformed batches and 32-client load. Android networking, cross-platform rehearsal and physical timing checks remain open. |
+| M7 | Web release ready for review | `784de30` covers room load and abuse, `ddb4a9b` adds screen wake and `f01912a` enables production invitations. The two-minute browser rehearsal passed. Physical verification remains open for the Phase 2 gate. |
 | M8–M9 | Pending | Isolation work requires the Phase 2 gate. |
 
 Delivery rule confirmed on 2026-12-28. For every milestone (M0–M9), run the
@@ -59,7 +59,7 @@ Extend kTone from a real-time solo tuner into a local-first rehearsal applicatio
 The user has selected:
 
 - **Formats:** MusicXML (.musicxml/.xml), compressed MusicXML (.mxl), native MuseScore (.mscz/.mscx), and MIDI (.mid/.midi).
-- **Platforms:** Web/PWA, Android WebView APK. No new iOS or desktop-native wrapper in this roadmap.
+- **Platforms:** Web/PWA on desktop and mobile browsers. Native wrappers are outside the current scope.
 - **Playback:** Fixed transport tempo with adjustable speed. Do not implement adaptive score following in this scope.
 - **Controls:** Individual part solo/mute, tempo adjustment, transposition, measure loops, metronome and count-in.
 - **Feedback:** Live pitch/intonation, rhythm/timing, per-note and per-part accuracy statistics, and a post-rehearsal report.
@@ -199,13 +199,11 @@ Introduce a common input abstraction (one or N inputs per client):
 - Test desktop browsers first and Android where hardware supports it. Mobile party has one mic/device as reliable default; don't promise multi-USB on every phone.
 - A single device may join a party with multiple registered input identities; standalone multi-input practice should work locally, without server.
 
-### 2D. Android integration
+### 2D. Browser release
 
-Reverify `MainActivity.java`, `BundledSite.java`, `AndroidManifest.xml`, and `web/src/platform.ts`. Add INTERNET permission and narrow network allowances for configurable trusted HTTPS/WSS server endpoints; do not enable cleartext or arbitrary unsafe navigation/bridges. Account for the bundled HTTPS origin when configuring CORS and WebSocket origin checks. Test remote networking explicitly.
+Offer an opt-in Party entry on the same HTTPS origin as the solo app. Verify that invitation links work under service worker control, the screen stays awake during playback and the offline solo workflow works without the room service.
 
-Handle file chooser, screen keep-awake during rehearsal, process interruption/session restore and reconnect. Current app destroys WebView on stop; preserve privacy by stopping capture, persist enough session state for safe resume and do not silently restart on revocation. Validate runtime microphone permissions and audio routing.
-
-**Gate:** At least two devices and a desktop with two independent inputs can join the same room; host/guest actions and QR join work; fixed transport remains synchronized; party results are visible per singer; disconnects recover safely. Test four singers, two sharing one part, mixed Android+PWA, and server-disabled solo offline mode.
+**Gate:** At least two devices and a desktop with two independent inputs can join the same room. Verify host and guest actions, QR join, synchronized transport, per-singer feedback and safe reconnects. Test four singers, two sharing one part, across mobile and desktop browsers. Verify solo practice offline with the server disabled.
 
 ## 6. Phase 3 – Voice isolation and robust same-room detection
 
@@ -271,12 +269,12 @@ References:
 
 Targets below are proposed engineering goals, not measured promises. Establish baseline on reference devices and adjust transparently.
 
-- Build: existing Rust workspace tests, web lint/typecheck/test/build and Android unit tests/APK assembly. Add server tests and CI only when server introduced.
+- Build: existing Rust workspace tests, web lint/typecheck/test/build, room server tests and browser checks for both build modes.
 - Fixtures: original synthetic scores with equivalent events across formats, tempo changes, ties, rests, voice separation, repeated sections, and deliberately malformed/bounded input cases. Verify exact expected timelines.
 - DSP tests: synthetic tones, recorded authorized voices, noise, vibrato, silence, octave errors, unison, harmonic overlap, mixed levels, microphone mismatch.
 - UI tests: solo workflow, loops, controls, score position, report, permission denied, unavailable input, join/leave/reconnect and host-only actions.
 - Network tests: simulated latency, jitter, out-of-order sequences, reconnect, malicious messages, size limits and room expiry. Measure bandwidth and high-fan-out pressure.
-- Real devices: current Android and lower-end supported Android with up-to-date WebView; Chrome desktop/mobile and Safari browser where supported; external USB/multichannel device as available. Test at least 30 min rehearsal, rotation, screen lock, background/foreground, phone call interruption, reconnect and airplane/offline solo.
+- Real devices: mobile and desktop browsers including Firefox, Chrome and Safari where supported; external USB/multichannel device as available. Test at least 30 min rehearsal, rotation, screen lock, background/foreground, phone call interruption, reconnect and airplane/offline solo.
 - Measure end-to-end feedback lag (initial aim p95 ≤150 ms for ordinary vocal range, report low-range separately), synchronized start error (aim ≤50 ms on stable same-room Wi-Fi after calibration), sustained CPU, memory, battery, thermal behavior, accuracy/uncertainty and server load. Publish concrete device/network conditions. A missed performance target triggers diagnosis rather than a false release claim.
 - Accessibility: keyboard and touch, readable note/part labels, color not sole correctness signal, sensible focus, responsive layout, existing Russian/English translations.
 

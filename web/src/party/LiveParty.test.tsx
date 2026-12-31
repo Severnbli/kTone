@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { DEFAULT_SETTINGS } from '../settings';
+import { fakeWakeLock } from '../test/fakes';
 import { demoScore } from './demo';
 import { capture } from './capture';
 import { LiveParty } from './LiveParty';
@@ -81,6 +82,39 @@ it('follows the host score and resumes the same guest after a network failure', 
   expect(socket.send).toHaveBeenLastCalledWith(
     JSON.stringify({ v: 1, type: 'resume', token: 'private' }),
   );
+});
+
+it('keeps the guest screen awake only during connected playback', async () => {
+  const wake = fakeWakeLock();
+  vi.stubGlobal('navigator', { wakeLock: wake.api });
+  const socket = join();
+  socket.receive({ type: 'score', scoreRevision: 1, score: demoScore });
+  const snapshot = {
+    type: 'snapshot',
+    scoreRevision: 1,
+    now: 100,
+    code: 'ABCDEFGHJK',
+    mode: 'practice',
+    members: [{ id: 1, name: 'Alex', ready: false, connected: true, part: 'P2' }],
+  };
+  const transport = {
+    position: 0,
+    speed: 1,
+    transpose: 0,
+    loop: true,
+    playing: true,
+    startedAt: 100,
+  };
+  socket.receive({ ...snapshot, revision: 1, transport });
+  await act(async () => {});
+  expect(wake.held()).toBe(1);
+  socket.receive({ ...snapshot, revision: 2, transport: { ...transport, playing: false } });
+  expect(wake.held()).toBe(0);
+  socket.receive({ ...snapshot, revision: 3, transport });
+  await act(async () => {});
+  expect(wake.held()).toBe(1);
+  act(() => socket.onclose({ code: 1006 }));
+  expect(wake.held()).toBe(0);
 });
 
 it('rejects a score with extra data before rendering it', () => {

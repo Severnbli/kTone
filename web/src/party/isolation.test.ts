@@ -62,3 +62,15 @@ it('rejects unstable levels and incomplete calibration windows', () => {
   expect(rows.reduce((state, row) => record(state, 2, row), start()).failed).toBe(true);
   expect(rows.reduce((state, row) => record(state, 2, row.slice(0, 1)), start()).failed).toBe(true);
 });
+
+it('withholds a weak common fundamental and waits one batch before restoring a grade', () => {
+  const previous = new Map();
+  const neighbor = frame(1, 0.3);
+  expect(classify([frame(0, 0.021, 110), neighbor], calibration, previous)).toEqual([
+    'uncertain',
+    'valid',
+  ]);
+  const recovered = [frame(0, 0.1, 330), neighbor];
+  expect(classify(recovered, calibration, previous)).toEqual(['uncertain', 'valid']);
+  expect(classify(recovered, calibration, previous)).toEqual(['valid', 'valid']);
+});

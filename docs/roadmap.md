@@ -20,7 +20,7 @@ See [decisions](decisions.md) for commands, results and limitations.
 | M6 | Development implementation | Scheduled count-in, per-input feedback and local multi-input practice. Physical multi-input and timing verification remain open. |
 | M7 | Complete, PR [#45](https://github.com/Severnbli/kTone/pull/45) | The [four-input Chromium rehearsal](decisions.md#2027-01-02--m7-browser-transport-timing) measured 32.6 ms p95 playhead skew over two minutes. Offline solo practice passed with the room service stopped. The physical rehearsal is deferred until after M9. |
 | M8 | Complete | [Calibration and bleed-aware feedback](decisions.md#2027-01-02--m8-room-calibration) for local inputs and conservative cross-device pitch checks. |
-| M9 | Pending | Benchmark isolation against baseline MPM before the final physical rehearsal. |
+| M9 | Complete | [Synthetic isolation benchmark](decisions.md#2027-01-02--m9-local-attribution) reduced false grades from 48 to zero across 300 observations. The physical rehearsal remains deferred. |
 | Final physical rehearsal | Deferred | Run the [physical Party check](#final-physical-party-rehearsal) after M9. |
 
 Delivery rule confirmed on 2026-12-28. For every milestone (M0–M9), run the

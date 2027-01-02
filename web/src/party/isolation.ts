@@ -66,10 +66,14 @@ export function isolation({ noise, solo }: Calibration, input: number) {
   return 20 * Math.log10(own / Math.max(interference, 0.000001));
 }
 
-export function classify(frames: Frame[], calibration: Calibration): Evidence[] {
+export function classify(
+  frames: Frame[],
+  calibration: Calibration,
+  previous?: Map<number, Evidence>,
+): Evidence[] {
   const { noise, solo } = calibration;
   const synchronized = aligned(frames, noise.length);
-  return frames.map((s) => {
+  const evidence = frames.map((s): Evidence => {
     if (s.clipped) return 'uncertain';
     if (s.state === 'silent') return 'silent';
     const i = s.input;
@@ -90,10 +94,33 @@ export function classify(frames: Frame[], calibration: Calibration): Evidence[] 
         other.level > (2 * s.level * solo[i][j]) / solo[i][i]
       )
         return 'bleed';
-      if (s.level <= predicted * 2 || (interval < 80 && isolation(calibration, i) < 8))
+      // Movement can raise leakage above its measured ratio. For coincident
+      // pitches, compare each mic to its own solo before trusting the weaker one.
+      const weaker = s.level / solo[i][i] <= other.level / solo[j][j] / 2;
+      // A mixture can have a very clear common fundamental below both voices.
+      const harmonic = other.frequency / s.frequency;
+      const subharmonic =
+        Math.round(harmonic) >= 2 &&
+        Math.round(harmonic) <= 4 &&
+        Math.abs(1200 * Math.log2(harmonic / Math.round(harmonic))) < 80;
+      if (
+        s.level <= predicted * 2 ||
+        (interval < 80 && (weaker || isolation(calibration, i) < 8)) ||
+        (weaker && subharmonic && s.level <= predicted * 3) ||
+        (s.clarity + 0.05 < other.clarity && s.level <= predicted * 16)
+      )
         evidence = 'uncertain';
     }
     return evidence;
+  });
+  if (!previous) return evidence;
+  return evidence.map((current, i) => {
+    const input = frames[i].input;
+    const before = previous.get(input);
+    previous.set(input, current);
+    return current === 'valid' && (before === 'bleed' || before === 'uncertain')
+      ? 'uncertain'
+      : current;
   });
 }
 

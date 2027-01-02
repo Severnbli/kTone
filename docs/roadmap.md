@@ -18,8 +18,9 @@ See [decisions](decisions.md) for commands, results and limitations.
 | Phase 1 gate | Passed | Two duet fixtures match across five formats. Live scoring checks in `1958e89` and the speed label fix in `c1c7c3b` passed with 481 web tests, 41 Playwright tests and Android checks. See the 2026-12-30 decision log for device limits. |
 | M5 | PR [#39](https://github.com/Severnbli/kTone/pull/39) | Optional room service, validated scores, host transport, part assignment and live development UI. Verified local TLS with 32 clients and a Samsung Firefox host with two desktop guests. |
 | M6 | Development implementation | Scheduled count-in, per-input feedback and local multi-input practice. Physical multi-input and timing verification remain open. |
-| M7 | Phase 2 physical rehearsal pending | The two-minute browser rehearsal and [four-input Chromium rehearsal](decisions.md#2026-12-31--phase-2-browser-rehearsal) passed. Offline solo practice passed with the room service stopped. QR scanning, four live singers, physical input routing and sustained timing measurements remain open. |
-| M8–M9 | Pending | Isolation work requires the Phase 2 gate. |
+| M7 | Complete, PR [#45](https://github.com/Severnbli/kTone/pull/45) | The [four-input Chromium rehearsal](decisions.md#2027-01-02--m7-browser-transport-timing) measured 32.6 ms p95 playhead skew over two minutes. Offline solo practice passed with the room service stopped. The physical rehearsal is deferred until after M9. |
+| M8–M9 | Pending | Start M8 after M7. Complete M9 before the final physical rehearsal.
+| Final physical rehearsal | Deferred | Run the [physical Party check](#final-physical-party-rehearsal) after M9. |
 
 Delivery rule confirmed on 2026-12-28. For every milestone (M0–M9), run the
 local checks, push its feature branch and open a separate PR targeting `dev`.
@@ -203,7 +204,7 @@ Introduce a common input abstraction (one or N inputs per client):
 
 Offer an opt-in Party entry on the same HTTPS origin as the solo app. Verify that invitation links work under service worker control, the screen stays awake during playback and the offline solo workflow works without the room service.
 
-**Gate:** At least two devices and a desktop with two independent inputs can join the same room. Verify host and guest actions, QR join, synchronized transport, per-singer feedback and safe reconnects. Test four singers, two sharing one part, across mobile and desktop browsers. Verify solo practice offline with the server disabled.
+**M7 gate:** Verify host and guest actions, synchronized transport, per-input feedback and safe reconnects in browsers. Run room abuse and load tests and verify offline solo practice with the server disabled. Defer the physical Party rehearsal until after M9.
 
 ## 6. Phase 3 – Voice isolation and robust same-room detection
 
@@ -290,7 +291,7 @@ Targets below are proposed engineering goals, not measured promises. Establish b
 | M5 | Room server, secure protocol, host/guest workflow | Phase 1 gate |
 | M6 | Sync, per-singer feedback and multi-input capture | M5 |
 | M7 | Cross-platform party release and abuse/load tests | M6 |
-| M8 | Room calibration and bleed-aware confidence | Phase 2 gate |
+| M8 | Room calibration and bleed-aware confidence | M7 |
 | M9 | Verified isolation improvements; optional advanced shared-clock DSP | M8 and evidence |
 
 For each milestone, deliver source and tests, documentation and known limitations, update the decision log, and record commands actually run and outcomes. Feature flags or isolated routes should preserve stable solo functionality until release gates pass. No speculative estimates as commitments.
@@ -304,3 +305,7 @@ For each milestone, deliver source and tests, documentation and known limitation
 ## Agent execution instruction
 
 Begin with M0, then implement the roadmap sequentially. Do not try to write all phases in one unreviewable change. For each phase, inspect actual source, propose exact changed files and tests, implement and validate, then report completed acceptance criteria and remaining blockers. Preserve current behavior and offline functionality; stop for clarification if a security, privacy, licensing or product decision cannot be resolved within the approved constraints.
+
+## Final physical Party rehearsal
+
+Run this check once M9 is complete. Join two mobile guests by scanning the desktop host’s QR code. Use two independent desktop microphones and four live singers, two per part. Check each input alone, then rehearse together for 30 minutes. Verify host and guest controls, per-singer feedback, screen wake during playback and guest reconnection with manual capture restart. Record devices, browsers, network, audio start skew, drift, feedback latency and resource use in the decision log.

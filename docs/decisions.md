@@ -1,5 +1,13 @@
 # Decision log
 
+## 2027-01-02 – M8 room calibration
+
+Use the existing 200 ms pitch batches for an optional silence pass and one solo pass per local input. Require at least eight of ten observations aligned within 60 ms. Reject clipping, unstable levels and weak solos. Median RMS levels form a matrix of singers by microphones. Compare each mic's own solo with its loudest neighbor or noise floor. The initial 8 and 15 dB thresholds guide placement.
+
+Scale each neighbor's current level by its measured leakage ratio. This accounts for unequal gains. A matching pitch near the predicted leakage level can be flagged as likely bleed. Ambiguous readings and the first recovery sample receive no grade. Score targets only affect grading after attribution. Across devices, allow one publishing interval for peer evidence and withhold grades for pitches within 80 cents and 200 ms. Independent device gains and delayed packets limit attribution. This can suppress true unison. Calibration stays local and ends with capture. No raw audio or calibration matrix crosses the network.
+
+Passed 15 server tests, web lint, 498 web tests, the production build, 42 Playwright tests and the four-input browser rehearsal. Commands used were `node --test server/server.test.js`, `docker compose run --rm dev pnpm -C web lint`, `docker compose run --rm dev pnpm -C web test`, `docker compose run --rm dev pnpm -C web build`, `docker compose run --rm e2e` and the four-input browser rehearsal below. M9 will measure attribution errors and coverage against baseline MPM. The final physical rehearsal remains deferred.
+
 ## 2027-01-02 – M7 completion and physical rehearsal timing
 
 The owner deferred the physical Party rehearsal until after M9. M7 closes with browser, offline, abuse and load checks. M8 can start from these results. The final rehearsal will verify physical routing, QR joining and sustained audio synchronization.

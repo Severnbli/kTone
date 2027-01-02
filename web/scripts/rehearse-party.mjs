@@ -5,6 +5,8 @@ import { createRoomServer } from '../../server/server.js';
 
 const origin = 'http://127.0.0.1:4173';
 const rooms = createRoomServer(origin);
+const seconds = Number(process.argv[2] ?? 2);
+expect(Number.isInteger(seconds) && seconds >= 2 && seconds <= 3600).toBe(true);
 let site;
 let browser;
 
@@ -14,6 +16,19 @@ async function singer(name, frequencies) {
     viewport: frequencies.length === 2 ? { width: 1280, height: 800 } : { width: 390, height: 844 },
   });
   await page.addInitScript((tones) => {
+    // Headless Chromium cannot hold a physical screen awake.
+    navigator.wakeLock.request = async (type) => {
+      if (type !== 'screen') throw Error('Unexpected lock type');
+      const sentinel = Object.assign(new EventTarget(), {
+        released: false,
+        async release() {
+          this.released = true;
+          this.dispatchEvent(new Event('release'));
+        },
+      });
+      window.screenLock = sentinel;
+      return sentinel;
+    };
     localStorage.setItem('ktone.settings.v1', JSON.stringify({ lang: 'en', naming: 'letter' }));
     // Replace only the microphone boundary. The app still splits and analyzes the stream.
     navigator.mediaDevices.getUserMedia = async () => {
@@ -48,6 +63,41 @@ async function singer(name, frequencies) {
   await page.getByRole('button', { name: name === 'Host' ? 'Create room' : 'Join' }).click();
   await expect(page.getByText('Participants')).toBeVisible();
   return page;
+}
+
+async function measureTransport(pages) {
+  const duration = Number(await pages[0].getByLabel('Position').getAttribute('max'));
+  const samples = [];
+  const start = performance.now();
+  let previous;
+  while (performance.now() - start < seconds * 1000) {
+    const positions = await Promise.all(
+      pages.map((page) =>
+        page.evaluate(() => {
+          if (!window.screenLock || window.screenLock.released) throw Error('Screen lock lost');
+          return Number(document.querySelector('[aria-label="Position"]').value);
+        }),
+      ),
+    );
+    // Measure the shortest distance across the loop boundary.
+    const distances = positions.flatMap((a) =>
+      positions.map((b) => Math.min(Math.abs(a - b), duration - Math.abs(a - b))),
+    );
+    samples.push(Math.max(...distances) * 1000);
+    if (previous) {
+      for (const [index, position] of positions.entries()) {
+        expect(position).not.toBe(previous[index]);
+      }
+    }
+    previous = positions;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  samples.sort((a, b) => a - b);
+  console.log('Displayed playhead skew (ms)', {
+    samples: samples.length,
+    p95: samples[Math.ceil(samples.length * 0.95) - 1],
+    max: samples.at(-1),
+  });
 }
 
 let invitation = origin + '/party.html';
@@ -95,6 +145,7 @@ try {
     }
   }
   console.log('Four distinct readings reached all three clients');
+  await host.getByLabel('Loop').check();
   await host.getByRole('button', { name: 'Play' }).click();
   for (const page of pages) {
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
@@ -102,8 +153,10 @@ try {
       .poll(async () => Number(await page.getByLabel('Position').inputValue()))
       .toBeGreaterThan(0);
   }
+  await measureTransport(pages);
   await host.getByRole('button', { name: 'Pause' }).click();
   for (const page of pages) {
+    await page.waitForFunction(() => window.screenLock?.released, null, { timeout: 5000 });
     await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
     await expect(page.getByLabel('Position')).toHaveValue(
       await host.getByLabel('Position').inputValue(),

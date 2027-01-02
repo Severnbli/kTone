@@ -1,5 +1,11 @@
 # Decision log
 
+## 2027-01-02 – M7 browser transport timing
+
+Append `120` to the rehearsal command below to sample the looping demo for two minutes. The default is two seconds. Each second the script reads all three displayed positions concurrently and records the largest pairwise distance across the loop boundary. The 120 samples showed 32.6 ms skew at the 95th percentile and 33.3 ms maximum. All clients advanced, paused together and released their simulated screen locks. Headless Chromium could not hold a real screen lock. The 40 ms UI refresh interval affects these readings.
+
+The concurrent 32-client loopback run (`node server/load.js 60`) delivered all 307,200 messages with 39.9 ms p95 latency, 8.7 seconds CPU time and 124 MB peak RSS. All 15 server tests, web lint, build, 491 web tests and 42 Playwright tests passed.
+
 ## 2026-12-31 – Phase 2 browser rehearsal
 
 Use three isolated Chromium contexts against the production web build and a loopback room server. Substitute Web Audio tones at the microphone boundary so the real channel splitter, WASM detector and WebSocket protocol process four distinct inputs. This exercises the full browser path beyond the existing component tests with mocked sockets.

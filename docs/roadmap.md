@@ -18,7 +18,7 @@ See [decisions](decisions.md) for commands, results and limitations.
 | Phase 1 gate | Passed | Two duet fixtures match across five formats. Live scoring checks in `1958e89` and the speed label fix in `c1c7c3b` passed with 481 web tests, 41 Playwright tests and Android checks. See the 2026-12-30 decision log for device limits. |
 | M5 | PR [#39](https://github.com/Severnbli/kTone/pull/39) | Optional room service, validated scores, host transport, part assignment and live development UI. Verified local TLS with 32 clients and a Samsung Firefox host with two desktop guests. |
 | M6 | Development implementation | Scheduled count-in, per-input feedback and local multi-input practice. Physical multi-input and timing verification remain open. |
-| M7 | Phase 2 physical rehearsal pending | The two-minute browser rehearsal and [four-input Chromium rehearsal](decisions.md#2026-12-31--phase-2-browser-rehearsal) passed. Offline solo practice passed with the room service stopped. QR scanning, four live singers, physical input routing and sustained timing measurements remain open. |
+| M7 | Phase 2 physical rehearsal pending | The [four-input Chromium rehearsal](decisions.md#2027-01-02--m7-browser-transport-timing) measured 32.6 ms p95 playhead skew over two minutes. Offline solo practice passed with the room service stopped. QR scanning, four live singers, physical input routing and 30-minute audio timing measurements remain open. |
 | M8–M9 | Pending | Isolation work requires the Phase 2 gate. |
 
 Delivery rule confirmed on 2026-12-28. For every milestone (M0–M9), run the

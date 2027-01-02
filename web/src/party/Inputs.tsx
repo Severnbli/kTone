@@ -134,12 +134,8 @@ export function Inputs({
         }
         return;
       }
-      const evidence = setup ? classify(frames, setup) : [];
+      const evidence = setup ? classify(frames, setup, previous.current) : [];
       current.forEach((s, i) => {
-        const before = previous.current.get(s.input);
-        if (setup) previous.current.set(s.input, evidence[i]);
-        if (evidence[i] === 'valid' && (before === 'bleed' || before === 'uncertain'))
-          evidence[i] = 'uncertain';
         if (evidence[i] === 'bleed' || evidence[i] === 'uncertain') {
           s.state = 'uncertain';
           s.frequency = 0;

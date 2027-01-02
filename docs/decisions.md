@@ -1,5 +1,24 @@
 # Decision log
 
+## 2027-01-02 – M9 local attribution
+
+M8 accepted matching pitches when movement pushed leakage above twice the predicted level. Now a matching pitch within 80 cents is uncertain when its level relative to its solo is at most half the neighbor's normalized level. A weak candidate at a common fundamental (second through fourth harmonic of the candidate matches the neighbor) is uncertain within three times predicted leakage. A clarity deficit over 0.05 relative to the neighbor also withholds grades within 16 times predicted leakage. These experimental thresholds came from the synthetic mixtures below. The same recovery rule runs in the benchmark and Party. A clean reading after uncertainty or bleed waits one more batch.
+
+Run `docker compose run --rm dev pnpm -C web wasm` then `docker compose run --rm dev pnpm -C web test isolation.bench.test.ts`. The test skips without WASM. Fifteen two-second fixtures mix independent 48 kHz harmonic tones through a two-input RMS matrix with unequal gains. Movement increases leakage threefold or fourfold halfway through. Both paths use the same Rust MPM output and Party capture gates at 200 ms intervals. The baseline accepts every voiced reading. The calibrated path adds local classification and recovery. No score target influences attribution.
+
+| Metric | Baseline MPM | Calibrated |
+|---|---:|---:|
+| False grades during 50 rests with a singing neighbor | 45 | 0 |
+| Accepted errors over 50 cents among 230 active observations | 3 | 0 |
+| Missed vocals | 2/230 (0.9%) | 25/230 (10.9%) |
+| Uncertain coverage across 300 observations | 2/300 (0.7%) | 40/300 (13.3%) |
+| Mean absolute cents error on accepted active observations | 86.74 | 0.27 |
+| First accepted batch for ordinary singing | 200 ms | 200 ms |
+
+The latency value uses the simulated sample clock from onset to publication. Physical capture, network and display latency remain unmeasured. Ordinary singing, wrong notes, octaves, equal unison, close intervals and a loud neighbor retained every active reading. The guard withheld ten quiet readings, ten uneven unison readings and five during movement. The quiet mixture produced a clear 110 Hz fundamental from 330 and 440 Hz sources. The synthetic results support conservative gating over waveform cancellation. Real voices, changing room acoustics and independent devices require the deferred physical check.
+
+Rust formatting, Clippy and workspace tests passed with `docker compose run --rm dev` and `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`. The same container passed `pnpm -C web lint`, `pnpm -C web test` (500 tests) and `pnpm -C web build`. All 15 tests passed with `node --test server/server.test.js`. The four-input Chromium rehearsal below passed. `docker compose run --rm e2e` passed 42 tests with one spelling retry.
+
 ## 2027-01-02 – M8 room calibration
 
 Use the existing 200 ms pitch batches for an optional silence pass and one solo pass per local input. Require at least eight of ten observations aligned within 60 ms. Reject clipping, unstable levels and weak solos. Median RMS levels form a matrix of singers by microphones. Compare each mic's own solo with its loudest neighbor or noise floor. The initial 8 and 15 dB thresholds guide placement.

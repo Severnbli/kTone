@@ -7,6 +7,8 @@ import { useI18n } from '../i18n/context';
 import type { Settings } from '../settings';
 import type { Score } from '../score/model';
 import type { Timeline } from '../score/timeline';
+import { CalibrationPanel } from './Calibration';
+import { checkPeers, classify, record, type Evidence, type Session } from './isolation';
 import { capture } from './capture';
 import type { Sample } from './pitch';
 import { positionAt, targetAt } from './clock';
@@ -19,6 +21,7 @@ type Props = {
   track?: Timeline;
   part: string;
   room?: Snapshot;
+  peers?: Sample[];
   offset?: number;
   send?: (message: object) => void;
   observe?: () => { time: number; revision: number; cycle: number } | null | undefined;
@@ -33,6 +36,7 @@ export function Inputs({
   track,
   part,
   room,
+  peers,
   offset = 0,
   send,
   observe,
@@ -45,7 +49,17 @@ export function Inputs({
   const [active, setActive] = useState(false);
   const [error, setError] = useState(false);
   const [summary, setSummary] = useState<Map<number, { hits: number; total: number }>>(new Map());
-  const [samples, setSamples] = useState<{ sample: Sample; time?: number }[]>([]);
+  const [samples, setSamples] = useState<{ sample: Sample; time?: number; evidence?: Evidence }[]>(
+    [],
+  );
+  const [session, setSession] = useState<Session>();
+  const calibration = useRef<Session>();
+  const clipped = useRef(new Set<number>());
+  const remote = useRef(peers);
+  const previous = useRef(new Map<number, Evidence>());
+  useEffect(() => {
+    remote.current = peers;
+  }, [peers]);
   const controller = useRef<AbortController>();
   const latest = useRef(new Map<number, Sample>());
   const sequence = useRef(0);
@@ -57,9 +71,25 @@ export function Inputs({
 
   const primary = room ? part : (routes[0].parts[0] ?? part);
 
+  function changeSession(next?: Session) {
+    calibration.current = next;
+    setSession(next);
+    latest.current.clear();
+    clipped.current.clear();
+    previous.current.clear();
+    setSamples([]);
+    setSummary(new Map());
+    if (send && revision !== undefined)
+      send({ type: 'pitch', sequence: ++sequence.current, revision, samples: [] });
+  }
+
   function stop() {
     controller.current?.abort();
     controller.current = undefined;
+    calibration.current = undefined;
+    setSession(undefined);
+    clipped.current.clear();
+    previous.current.clear();
     latest.current.clear();
     setActive(false);
     setSamples([]);
@@ -78,6 +108,7 @@ export function Inputs({
   }, []);
   useEffect(() => {
     if (!active) return;
+    let pending: typeof samples = [];
     const timer = setInterval(() => {
       const now = performance.now();
       const current = Array.from(latest.current.values())
@@ -88,21 +119,55 @@ export function Inputs({
           part: s.input === 0 ? primary : score?.parts.some((p) => p.id === s.part) ? s.part : '',
         }));
 
+      latest.current.clear();
+      const setup = calibration.current;
+      const frames = setup
+        ? current.map((s) => ({ ...s, clipped: clipped.current.has(s.input) }))
+        : [];
+      clipped.current.clear();
+      if (setup && setup.solo.length < total) {
+        pending = [];
+        if (setup.batches) {
+          const next = record(setup, total, frames);
+          calibration.current = next;
+          setSession(next);
+        }
+        return;
+      }
+      const evidence = setup ? classify(frames, setup) : [];
+      current.forEach((s, i) => {
+        const before = previous.current.get(s.input);
+        if (setup) previous.current.set(s.input, evidence[i]);
+        if (evidence[i] === 'valid' && (before === 'bleed' || before === 'uncertain'))
+          evidence[i] = 'uncertain';
+        if (evidence[i] === 'bleed' || evidence[i] === 'uncertain') {
+          s.state = 'uncertain';
+          s.frequency = 0;
+        }
+      });
       const observed = observe?.();
       const run = observed
         ? observed.revision + ':' + observed.cycle
         : transport?.playing
           ? String(transport.startedAt)
           : undefined;
-      const readings = current.map((s) => {
+      const readings = current.map((s, i) => {
         const time = observed
           ? observed.time - ((now - s.at) * speed) / 1000
-          : track && transport && s.at >= transport.startedAt
+          : track && transport?.playing && s.at >= transport.startedAt
             ? positionAt(transport, s.at, track.duration)
             : undefined;
-        return { sample: s, time };
+        return { sample: s, time, evidence: evidence[i] };
       });
-      setSamples(readings);
+      // Allow one publishing interval for other devices to report the same
+      // instant. Send local evidence immediately to avoid a feedback loop.
+      const grade = remote.current ? pending : readings;
+      pending = remote.current ? readings : [];
+      const checked = grade.map((row) => ({
+        ...row,
+        sample: checkPeers(row.sample, remote.current ?? []),
+      }));
+      setSamples(checked);
       if (run && track) {
         const reset = observation.current !== run;
         observation.current = run;
@@ -110,7 +175,7 @@ export function Inputs({
           const next = reset
             ? new Map<number, { hits: number; total: number }>()
             : new Map(previous);
-          for (const { sample, time } of readings) {
+          for (const { sample, time } of checked) {
             const target = targetAt(track, sample.part, time, transport?.transpose ?? transpose);
             if (target === undefined || sample.state !== 'voiced') continue;
             const row = next.get(sample.input) ?? { hits: 0, total: 0 };
@@ -134,11 +199,11 @@ export function Inputs({
             samples: batch,
           });
       }
-      latest.current.clear();
     }, 200);
     return () => clearInterval(timer);
   }, [
     active,
+    total,
     offset,
     primary,
     revision,
@@ -187,7 +252,8 @@ export function Inputs({
           route.channels,
           base,
           abort.signal,
-          (s) => {
+          (s, overloaded) => {
+            if (overloaded && calibration.current) clipped.current.add(s.input);
             latest.current.set(s.input, {
               ...s,
               at: s.at - route.delay,
@@ -314,6 +380,7 @@ export function Inputs({
       <button className="btn primary" onClick={active ? stop : start}>
         {active ? t.stop : t.start} · {t.mic}
       </button>
+      {active && <CalibrationPanel count={total} session={session} change={changeSession} />}
       {error && <p role="alert">{t.micError}</p>}
       {Array.from(summary, ([input, row]) => (
         <small key={input}>
@@ -321,11 +388,12 @@ export function Inputs({
           {settings.zones.green} ¢ · {row.hits}/{row.total}
         </small>
       ))}
-      {samples.map(({ sample: s, time }) => {
+      {samples.map(({ sample: s, time, evidence }) => {
         return (
           <Reading
             key={s.input}
             sample={s}
+            evidence={evidence}
             settings={settings}
             score={score}
             track={track}
@@ -340,6 +408,7 @@ export function Inputs({
 
 export function Reading({
   sample,
+  evidence,
   settings,
   score,
   track,
@@ -347,6 +416,7 @@ export function Reading({
   transpose = 0,
 }: {
   sample: Sample;
+  evidence?: Evidence;
   settings: Settings;
   score?: Score;
   track?: Timeline;
@@ -355,7 +425,8 @@ export function Reading({
 }) {
   const { lang } = useI18n();
   const copy = labels[lang];
-  const midi = 69 + 12 * Math.log2(sample.frequency / settings.a4Hz);
+  const midi =
+    sample.state === 'voiced' ? 69 + 12 * Math.log2(sample.frequency / settings.a4Hz) : 0;
   const note = Math.round(midi);
   const target = targetAt(track, sample.part, time, transpose);
   const cents = Math.round(100 * (midi - (target ?? note)));
@@ -379,8 +450,16 @@ export function Reading({
           Math.round(sample.clarity * 100) +
           '%'
         : sample.state === 'silent'
-          ? copy.silence
-          : copy.uncertain}
+          ? target === undefined
+            ? copy.silence
+            : lang === 'ru'
+              ? 'Пропущено'
+              : 'Missed'
+          : evidence === 'bleed'
+            ? lang === 'ru'
+              ? 'Слышен другой певец'
+              : 'Likely bleed'
+            : copy.uncertain}
     </div>
   );
 }

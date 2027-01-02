@@ -10,7 +10,7 @@ export function analyze(
   analyzer: Awaited<ReturnType<typeof createAnalyzer>>,
   input: number,
   rate: number,
-  emit: (sample: Sample) => void,
+  emit: (sample: Sample, clipped?: boolean) => void,
 ) {
   analyzer.configure(settings);
   let at = 0;
@@ -20,15 +20,18 @@ export function analyze(
     const frequency = pitch ? settings.a4Hz * 2 ** ((pitch.centerMidi - 69) / 12) : 0;
     const voiced =
       pitch && pitch.clarity >= 0.8 && pitch.centerReady && frequency >= 30 && frequency <= 2200;
-    emit({
-      input,
-      at: at - (500 * frame.length) / rate,
-      level: Math.min(2, level),
-      clarity: Math.min(1, pitch?.clarity ?? 0),
-      state: voiced ? 'voiced' : level < analyzer.gate ? 'silent' : 'uncertain',
-      frequency: voiced ? frequency : 0,
-      part: '',
-    });
+    emit(
+      {
+        input,
+        at: at - (500 * frame.length) / rate,
+        level: Math.min(2, level),
+        clarity: Math.min(1, pitch?.clarity ?? 0),
+        state: voiced ? 'voiced' : level < analyzer.gate ? 'silent' : 'uncertain',
+        frequency: voiced ? frequency : 0,
+        part: '',
+      },
+      frame.some((value) => Math.abs(value) >= 0.99),
+    );
   });
   return (block: Float32Array, end: number) => {
     at = end;
@@ -42,7 +45,7 @@ export async function capture(
   channels: number,
   first: number,
   signal: AbortSignal,
-  emit: (sample: Sample) => void,
+  emit: (sample: Sample, clipped?: boolean) => void,
   failed: () => void,
 ) {
   signal.throwIfAborted();

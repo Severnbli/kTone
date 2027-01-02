@@ -25,6 +25,8 @@ Open [party.html](http://localhost:5173/party.html) in two browser windows. Crea
 
 In a live room, select Start · Microphone to share pitch readings. The host assigns the first input. For additional microphones, grant access, stop capture, select an explicit device and use + Microphone. For an interface that exposes separate channels, select the channel count. Assign a part to each additional input and start capture again. The same controls are available offline under Multiple microphones in Practice. Use headphones to limit playback leakage.
 
+With capture running, select Calibrate. Pause playback and keep the room quiet for the first two-second measurement. Then have each singer use their assigned microphone alone at normal volume for two seconds. Select Measure for each pass. If isolation is marginal or poor, move the microphones closer and repeat. Stopping capture clears calibration. Local calibration compares channels on one device. Across devices, matching pitches may show as uncertain, including genuine unison.
+
 ### Self-host live Party
 
 Every build includes Party. Set `VITE_PARTY_LIVE=true` in the root `.env` to enable live rooms. Set `VITE_SITE_URL` to the public HTTPS address when deploying the site. The room server derives the allowed origin from that URL.

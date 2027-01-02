@@ -9,6 +9,7 @@ import { Notation } from '../score/Notation';
 import { maxScoreBytes, sharedTimeline } from '../score/shared';
 import type { Settings } from '../settings';
 import { Inputs, Reading } from './Inputs';
+import { checkPeers } from './isolation';
 import { positionAt } from './clock';
 import { demoScore, labels } from './demo';
 import { Invitation } from './PartyPreview';
@@ -97,6 +98,8 @@ function Session({
   const { lang, t } = useI18n();
   const copy = labels[lang];
   const { room, shared, id, connected, offset, send, readings } = useRoom(entry, exit);
+  const peers = (memberId: number | undefined) =>
+    Array.from(readings).flatMap(([owner, samples]) => (owner === memberId ? [] : samples));
   const [library, setLibrary] = useState<Awaited<ReturnType<typeof listScores>>>([]);
   const [error, setError] = useState(false);
   const [now, setNow] = useState(() => performance.now());
@@ -239,6 +242,7 @@ function Session({
               <Inputs
                 settings={settings}
                 room={room}
+                peers={room.members.some((m) => m.id !== id && m.connected) ? peers(id) : undefined}
                 offset={offset}
                 send={send}
                 part={local.part}
@@ -398,7 +402,7 @@ function Session({
                       .map((s) => (
                         <Reading
                           key={s.input}
-                          sample={s}
+                          sample={checkPeers(s, peers(member.id))}
                           settings={settings}
                           score={score}
                           track={track}
